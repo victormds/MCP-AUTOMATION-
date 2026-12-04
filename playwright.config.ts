@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 import path from 'path';
+import { authFile } from './utils/auth';
 
 dotenv.config({ path: path.resolve(__dirname, '.env'), quiet: true });
 
@@ -30,9 +31,29 @@ export default defineConfig({
   },
 
   projects: [
+    // Logs in once (device validation included) and saves the session.
+    // Run it with --headed the first time: a person types the SMS code.
     {
-      name: 'chromium',
+      name: 'setup',
+      testMatch: /auth\.setup\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } },
+    },
+    // Login page tests: they start without a session.
+    {
+      name: 'login',
+      testMatch: /login\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } },
+    },
+    // Tests that start already logged in, reusing the session saved by setup.
+    {
+      name: 'authenticated',
+      testIgnore: [/login\.spec\.ts/, /auth\.setup\.ts/],
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1366, height: 900 },
+        storageState: authFile,
+      },
     },
   ],
 });

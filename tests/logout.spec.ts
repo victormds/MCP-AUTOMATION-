@@ -1,0 +1,40 @@
+import fs from 'fs';
+import { test, expect } from '@playwright/test';
+import { LoginPage } from '../pages/login.page';
+import { HomePage } from '../pages/home.page';
+import { authFile } from '../utils/auth';
+
+const username = process.env.CLARO_USERNAME ?? '';
+const password = process.env.CLARO_PASSWORD ?? '';
+
+test('TC011 - "Cerrar sesión" ends the session and goes back to the login page', async ({ browser }) => {
+  test.skip(!username || !password, 'CLARO_USERNAME / CLARO_PASSWORD are not set in .env');
+
+  // Log in with a session of its own, so logging out does not end the session
+  // the other tests share. Only localStorage is kept from the saved state: it
+  // holds the trusted-device id, so Mi Claro does not ask for an SMS code.
+  const saved = JSON.parse(fs.readFileSync(authFile, 'utf8'));
+  const context = await browser.newContext({ storageState: { cookies: [], origins: saved.origins } });
+  const page = await context.newPage();
+
+  try {
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await loginPage.login(username, password);
+    await page.waitForURL(HomePage.url, { timeout: 30_000 });
+
+    const home = new HomePage(page);
+    await home.openUserMenu();
+    await home.logoutLink.click();
+
+    await page.waitForURL(/usuario\.claro\.com\.do\/login/, { timeout: 30_000 });
+    await expect(loginPage.heading).toBeVisible();
+
+    // The protected home page no longer opens: it redirects to login.
+    await page.goto(HomePage.address);
+    await page.waitForURL(/usuario\.claro\.com\.do\/login/, { timeout: 30_000 });
+    await expect(loginPage.heading).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});

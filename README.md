@@ -89,9 +89,9 @@ LOGIN-005 logs in with a session of its own (keeping only the trusted-device id)
 
 ### Main menu and app screens (TC-001 to TC-104, TC-115 to TC-156)
 
-161 cases in twenty sections, one file each under `tests/dashboard/`: main menu (1-9), side menu (10), account (12), payments (13), recharges (14), Consultas in detail (15), service screens (16), security and session (17), mobile view (18), quality (19), more screens (20) and passive API contracts (21). Section 22 (TC-172, TC-173) is a cross-browser smoke test. They only look and navigate: nothing is bought, paid or changed on the account. The services, numbers and balances are read from the app's API at run time, and each case runs on every service it applies to.
+161 cases in twenty sections, one file each under `tests/dashboard/`: main menu (1-9), side menu (10), account (12), payments (13), recharges (14), Consultas in detail (15), service screens (16), security and session (17), mobile view (18), quality (19), more screens (20) passive API contracts (21), assets and performance (24) and accessibility with axe-core (25). Section 22 (TC-172, TC-173) is a cross-browser smoke test; section 23 (`tests/mocked/23-resilience.spec.ts`, TC-174 to TC-187) simulates backend failures, slowness and lost connection. They only look and navigate: nothing is bought, paid or changed on the account. The services, numbers and balances are read from the app's API at run time, and each case runs on every service it applies to.
 
-See [docs/menu-principal.md](docs/menu-principal.md) for the case list, the expected result of each, the defects found and what is still pending.
+See [docs/menu-principal.md](docs/menu-principal.md) for the case list, the expected result of each, the defects found and what is still pending, and [docs/defectos.md](docs/defectos.md) for the defect reports (ticket format) for the Mi Claro team.
 
 Cases that do not apply to the account's data, or that are blocked, are skipped with the reason in the report (annotations "Not applicable", "Blocked", "Defect", "Simulated", "Observation").
 

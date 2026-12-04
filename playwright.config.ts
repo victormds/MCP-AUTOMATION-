@@ -18,7 +18,9 @@ export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // One retry for the slowness of the production backend; the summary shows
+  // such cases apart ("Passed on retry"), so nothing is hidden.
+  retries: 1,
   // Per test. Room for a few page loads of up to PAGE_LOAD_TIMEOUT each.
   timeout: Math.max(120_000, 3 * PAGE_LOAD_TIMEOUT),
   expect: { timeout: 15_000 },

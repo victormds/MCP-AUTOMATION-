@@ -152,6 +152,11 @@ Ejecución completa de todos los proyectos (`setup`, `login`, `authenticated` y 
 | D-14 | Alta (seguridad) | **Las cookies de sesión del SSO no tienen el atributo `Secure`** (`CLARO_SSO_ACCESS_TOKEN`, `CLARO_SSO_JWT_TOKEN`, `CLARO_SSO_JWT_REFRESH_TOKEN`...). Un navegador las enviaría también por HTTP sin cifrar. Además son legibles desde JavaScript (sin `HttpOnly`). | Herramientas de desarrollo → Aplicación → Cookies. | TC-149 |
 | D-15 | Baja | En **Recargas**, al escribir un número de 10 dígitos el campo lo muestra como **"(809) -913-1515"** (guion de más). | Recargas → escribir el número. | TC-127 |
 | D-16 | Media (seguridad) | **Enumeración de usuarios en el SSO:** con un usuario que no existe, la API de login responde **"Usuario no encontrado"** (`errorCode 17`). La pantalla muestra un mensaje genérico, pero cualquiera puede consultar la API y saber qué usuarios existen. | Login con un usuario inventado y ver la respuesta de `POST /services/ssouaa/api/authenticate`. | LOGIN-014 |
+| D-18 | Baja (rendimiento) | **"Solicitudes" tarda de 6 a 10 s en mostrar su contenido** (LCP), aunque solo dice que no hay solicitudes. Las demás pantallas están por debajo de 2.5 s. | Consultas → Solicitudes. | TC-191 |
+| D-19 | Media (seguridad) | **La página de la app no envía cabeceras de seguridad** (HSTS, anti-marcos, CSP, Referrer-Policy); el SSO sí. | Ver las cabeceras de `#/Pagina-Inicio`. | TC-194 |
+| D-20 | Baja (seguridad) | **Script de cdnjs (OverlayScrollbars) sin integridad (SRI)**; su CSS sí la tiene. | Código de la página. | TC-199 |
+| D-21 | Media (seguridad) | **Los errores 500 revelan un servidor interno**, la ruta y el HTML del error de origen. | Respuesta de `packets/summation`. | TC-201 |
+| D-22 | Media (seguridad) | **La API de la cuenta responde sin `Cache-Control: no-store`**, a diferencia de las demás. | Cabeceras de `mcpuaa/api/account`. | TC-196 |
 | D-17 | Alta (seguridad) | **Cerrar sesión no termina la sesión en el servidor:** una copia de las cookies tomada antes de "Cerrar sesión" sigue abriendo la cuenta después. Quien haya copiado las cookies conserva el acceso. | Copiar las cookies, cerrar sesión y abrir Mi Claro con la copia. | LOGIN-022 |
 
 D-13 se retiró: "Comprar Internet" deshabilitado en la vista móvil se debe a que la cuenta no tiene una tarjeta de crédito como método de pago (lo esperado).
@@ -268,6 +273,36 @@ Login, en `tests/login.spec.ts`:
 Los contratos de la API se validan **de forma pasiva**: se leen las respuestas que la propia app recibe para la cuenta, sin enviar peticiones extra ni consultar otras líneas. No se automatizan pruebas de acceso a líneas ajenas (IDOR), porque implicarían intentar leer datos de otras personas.
 
 **TC-172 (Firefox)** queda bloqueado en este equipo: Firefox necesita el *Microsoft Visual C++ Redistributable* (`msvcp140_1.dll`). Al instalarlo, el caso se ejecuta solo.
+
+## Secciones 23 a 25 – Resiliencia, recursos y rendimiento, accesibilidad (TC-174 a TC-193)
+
+| Sección | Archivo | Casos |
+|---|---|---|
+| 23. Resiliencia (simulada) | `tests/mocked/23-resilience.spec.ts` | TC-174 menú principal con el backend caído: muestra la página de error · TC-175 a TC-185 cada pantalla con su backend caído: nunca en blanco ni cargando para siempre (observación cuando queda vacía sin avisar) · TC-186 backend lento (8 s por consulta): los datos aparecen al llegar · TC-187 sin conexión: la página no se rompe y vuelve al recargar |
+| 24. Recursos y rendimiento | `24-assets-performance.spec.ts` | TC-188 cada pantalla carga sus imágenes, scripts, estilos y fuentes · TC-189 Core Web Vitals (LCP y CLS) de cada pantalla: falla por encima del doble del umbral "malo" de Google; entre el umbral y el doble queda como observación · TC-191 "Solicitudes" (D-18) · TC-190 la app no guarda tokens, contraseñas ni el nombre del usuario en el almacenamiento del navegador, ni números en la URL |
+| 25. Accesibilidad | `25-accessibility.spec.ts` | TC-192 login · TC-193 todas las pantallas: auditoría WCAG 2.1 A/AA con axe-core; los hallazgos quedan como observaciones |
+
+Los fallos de la sección 23 se simulan en el navegador (`page.route` y modo sin conexión); no afectan al servidor ni a la cuenta. Los reportes de defectos para desarrollo, en formato de ticket, están en [defectos.md](defectos.md).
+
+## Sección 26 – Seguridad de la app (TC-194 a TC-204)
+
+Archivo: `26-security.spec.ts`. No ataca la app: solo lee las páginas y respuestas de esta cuenta. No consulta otras cuentas ni líneas, no hace fuerza bruta ni pruebas de carga. De las cookies solo se leen sus atributos, nunca sus valores.
+
+| Caso | Escenario | Resultado |
+|---|---|---|
+| TC-194 | La página de la app envía las cabeceras de seguridad | 🐞 D-19 |
+| TC-195 | Otro sitio no puede mostrar la cuenta dentro de un marco (*clickjacking*) | ✅ (protección indirecta: cookies `SameSite=Lax` y el SSO con `X-Frame-Options: DENY`) |
+| TC-196 | Las respuestas con datos personales no se guardan en caché | 🐞 D-22 |
+| TC-197 | La API no permite que otros sitios la lean (CORS) | ✅ |
+| TC-198 | Todo se carga por HTTPS (sin contenido mixto) | ✅ |
+| TC-199 | Los scripts de CDN públicos tienen integridad (SRI) | 🐞 D-20 |
+| TC-200 | Los mapas de código fuente no son públicos | ✅ |
+| TC-201 | Los errores del servidor no revelan detalles internos | 🐞 D-21 |
+| TC-202 | Un script en la URL de la app no se ejecuta | ✅ |
+| TC-203 | La consola no muestra datos personales | ✅ |
+| TC-204 | Las cookies de sesión usan `SameSite` y su duración se reporta | ✅ (observación: el token de acceso dura ~45 días) |
+
+LOGIN-005 ahora también comprueba que cerrar sesión borra los tokens del navegador (sí los borra; el problema de D-17 está en el servidor).
 
 ## SSO – seguridad y casos negativos (LOGIN-010 a LOGIN-028)
 

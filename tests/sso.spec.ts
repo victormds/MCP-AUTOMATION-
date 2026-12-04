@@ -189,6 +189,11 @@ test.describe('SSO - security and negative cases', () => {
     observation('The login page opens normally with an unknown clientId; it is only rejected when the login is sent.');
   });
 
+  // Real-account logins run one at a time: several logins of the same user
+  // at once make the SSO slow (seen in full runs).
+  test.describe('with the real account (one at a time)', () => {
+  test.describe.configure({ mode: 'serial' });
+
   test('LOGIN-021 - After login the SSO does not send the user to a foreign site', async ({ page }) => {
     test.skip(!username || !password, 'CLARO_USERNAME / CLARO_PASSWORD are not set in .env');
     // Correct password only: no failed attempt on the real account.
@@ -251,6 +256,8 @@ test.describe('SSO - security and negative cases', () => {
       await reuse?.close();
       await context.close();
     }
+  });
+
   });
 
   // ---------- account recovery and registration (never sent) ----------

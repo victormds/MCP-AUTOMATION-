@@ -83,6 +83,26 @@ export const DEFECTS = {
     summary: 'Logout does not end the session on the server: a copy of the cookies taken before "Cerrar sesión" still opens the account afterwards.',
     reproducible: true,
   },
+  'D-18': {
+    summary: '"Solicitudes" (Consultas) takes 6-10 s to paint its content (LCP), even when it only says there are no requests.',
+    reproducible: true,
+  },
+  'D-19': {
+    summary: 'The Mi Claro app page sends no security headers (no HSTS, no X-Frame-Options or CSP frame-ancestors, no CSP, no Referrer-Policy), while the SSO page has them. Framing by another site is stopped today only indirectly (SameSite cookies + the SSO\'s X-Frame-Options).',
+    reproducible: true,
+  },
+  'D-20': {
+    summary: 'The OverlayScrollbars script is loaded from cdnjs without Subresource Integrity (its CSS from the same CDN has it).',
+    reproducible: true,
+  },
+  'D-21': {
+    summary: 'Server errors reveal internal details: the 500 of packets/summation returns an internal gateway host name and the upstream error HTML.',
+    reproducible: true,
+  },
+  'D-22': {
+    summary: 'The account API (mcpuaa/api/account, with the user\'s personal data) answers without Cache-Control: no-store, unlike every other API.',
+    reproducible: true,
+  },
 } satisfies Record<string, KnownDefect>;
 
 export type DefectId = keyof typeof DEFECTS;

@@ -33,6 +33,10 @@ test('LOGIN-005 - "Cerrar sesión" ends the session and goes back to the login p
     await page.waitForURL(HomePage.loginUrl, { timeout: 30_000 });
     await expect(loginPage.heading).toBeVisible();
 
+    // The browser no longer keeps the session tokens (only names are reported).
+    const kept = (await context.cookies()).filter((c) => /TOKEN|JWT/i.test(c.name) && c.value).map((c) => c.name);
+    expect(kept, 'session tokens removed from the browser after logout').toEqual([]);
+
     // The browser's Back button does not bring the account back.
     await page.goBack().catch(() => {});
     await expect.poll(() => page.url(), { message: 'Back after logout ends on login', timeout: 30_000 }).toMatch(HomePage.loginUrl);

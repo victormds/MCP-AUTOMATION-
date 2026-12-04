@@ -78,6 +78,9 @@ npx playwright show-report     # open the HTML report
 | LOGIN-007 | The password can be shown and hidden                                     | No                |
 | LOGIN-008 | "Olvidé mi usuario/contraseña" opens account recovery                    | No                |
 | LOGIN-009 | "Regístrate" opens registration                                          | No                |
+| LOGIN-010 to LOGIN-028 | SSO security and negative cases (`tests/sso.spec.ts`): security headers, HTTPS only, credentials in the POST body, no session on failure, user enumeration (D-16), blank / injection / script / very long usernames, Enter submits, unknown clientId, open redirect, session reuse after logout (D-17), recovery and registration field validation | Only LOGIN-021 and LOGIN-022 |
+
+**Account safety:** the SSO locks a user after 3 failed logins. Every negative case uses a made-up user; the real account is only used with its correct password. Recovery and registration forms are validated but never sent.
 
 If `CLARO_USERNAME` or `CLARO_PASSWORD` is empty, the tests that need them are **skipped**, not failed.
 
@@ -128,6 +131,8 @@ pages/side-menu.component.ts              Side menu: options, Consultas submenu,
 fixtures/mi-claro.ts                      Fixtures: services from the API, API data, console errors
 tests/auth.setup.ts                       Login + device validation, saves the session
 tests/login.spec.ts                       Login page tests (no session)
+tests/sso.spec.ts                         SSO security and negative cases (made-up user)
+pages/sso.page.ts                         SSO recovery / registration document form
 tests/logout.spec.ts                      Logout test (own session)
 tests/dashboard/01-...19-*.spec.ts        Main menu, side menu and app screens, sections 1 to 19
 tests/dashboard/helpers.ts                Shared checks (per-tab loops, balance consistency)

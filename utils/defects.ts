@@ -67,16 +67,20 @@ export const DEFECTS = {
     summary: '"Servicios de tercero" lists the third-party line without its due date and amount ("Total a pagar RD"), while Pagos shows both (the billing request for that line answers 403).',
     reproducible: true,
   },
-  'D-13': {
-    summary: 'In the mobile view, "Comprar Internet" in the usage card is disabled for a service that can buy Internet on desktop.',
-    reproducible: true,
-  },
   'D-14': {
     summary: 'The SSO session cookies (CLARO_SSO_ACCESS_TOKEN, CLARO_SSO_JWT_TOKEN, CLARO_SSO_JWT_REFRESH_TOKEN...) lack the Secure flag, so a browser would also send them over plain HTTP.',
     reproducible: true,
   },
   'D-15': {
     summary: 'In Recargas, typing a 10-digit service number shows it as "(809) -913-1515" (extra dash) instead of "(809) 913-1515".',
+    reproducible: true,
+  },
+  'D-16': {
+    summary: 'User enumeration: for a user that does not exist, the SSO login API answers "Usuario no encontrado" (errorCode 17), so anyone can find out which users exist (the page itself shows a generic message).',
+    reproducible: true,
+  },
+  'D-17': {
+    summary: 'Logout does not end the session on the server: a copy of the cookies taken before "Cerrar sesión" still opens the account afterwards.',
     reproducible: true,
   },
 } satisfies Record<string, KnownDefect>;

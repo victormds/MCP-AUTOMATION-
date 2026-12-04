@@ -45,16 +45,17 @@ export default defineConfig({
       testMatch: /auth\.setup\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } },
     },
-    // Login page tests: they start without a session.
+    // Login page and SSO tests: they start without a session. No trace or
+    // screenshot here: credentials are typed.
     {
       name: 'login',
-      testMatch: /login\.spec\.ts/,
+      testMatch: /(login|sso)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } },
     },
     // Tests that start already logged in, reusing the session saved by setup.
     {
       name: 'authenticated',
-      testIgnore: [/login\.spec\.ts/, /auth\.setup\.ts/, /[\\/]mocked[\\/]/],
+      testIgnore: [/(login|sso)\.spec\.ts/, /auth\.setup\.ts/, /[\\/]mocked[\\/]/],
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],

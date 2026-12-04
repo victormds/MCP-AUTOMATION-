@@ -120,16 +120,16 @@ Leyenda: ✅ se espera que pase · ❌ se espera que falle por un defecto · ⛔
 
 La columna anterior es el resultado esperado escrito antes de ejecutar. El resultado real de cada caso, con sus notas, queda en `reports/summary.md` después de cada ejecución.
 
-## Resultado de la ejecución (4 de diciembre de 2026, 165 casos)
+## Resultado de la ejecución (4 de diciembre de 2026, 184 casos)
 
 Ejecución completa de todos los proyectos (`setup`, `login`, `authenticated` y `mocked`), con la sesión guardada y el dispositivo de confianza. Los casos que fallaron por lentitud del backend se volvieron a ejecutar y pasaron.
 
 | Total | ✅ Pasados | 🐞 Fallan por defecto conocido | ❌ Fallidos | ⛔ Bloqueados | ➖ No aplica |
 |---|---|---|---|---|---|
-| 165 | 133 | 23 | 0 | 6 | 3 |
+| 184 | 151 | 24 | 0 | 6 | 3 |
 
-- **Total:** 9 de login (LOGIN-001 a LOGIN-009), 104 del menú principal y el menú lateral (TC-001 a TC-104), 10 simulados (TC-105 a TC-114) y 42 de la cobertura ampliada (TC-115 a TC-156).
-- **🐞 Fallan por defecto conocido** (`expectedFailure`): TC-008, TC-017, TC-022, TC-039, TC-040, TC-042, TC-051, TC-056, TC-059, TC-064, TC-073, TC-075, TC-080, TC-082, TC-085, TC-092, TC-098, TC-102, TC-115, TC-127, TC-144, TC-149, TC-153. La ejecución queda en verde mientras el defecto siga igual; si la app lo corrige, el caso avisa con "Expected to fail, but passed".
+- **Total:** 28 de login y SSO (LOGIN-001 a LOGIN-028), 104 del menú principal y el menú lateral (TC-001 a TC-104), 10 simulados (TC-105 a TC-114) y 42 de la cobertura ampliada (TC-115 a TC-156).
+- **🐞 Fallan por defecto conocido** (`expectedFailure`): TC-008, TC-017, TC-022, TC-039, TC-040, TC-042, TC-051, TC-056, TC-059, TC-064, TC-073, TC-075, TC-080, TC-082, TC-085, TC-092, TC-098, TC-102, TC-115, TC-127, TC-144, TC-149, LOGIN-014, LOGIN-022. La ejecución queda en verde mientras el defecto siga igual; si la app lo corrige, el caso avisa con "Expected to fail, but passed".
 - **⛔ Bloqueados:** TC-023 y TC-025 (por D-02), TC-041 (por D-03), TC-068, TC-069 y TC-071 (la cuenta no tiene deuda). Todos tienen su versión simulada en la sección 11.
 - **➖ No aplica:** TC-035 (ningún servicio tiene Internet disponible hoy), TC-049 y TC-057 (ningún servicio tiene minutos o SMS agotados hoy). También tienen versión simulada.
 
@@ -149,9 +149,12 @@ Ejecución completa de todos los proyectos (`setup`, `login`, `authenticated` y 
 | D-10 | Media | **Cambiar rápido entre servicios termina en la página "Ha ocurrido un error" (Error 500)**, por el 500 de D-01. | Pulsar varios servicios seguidos sin esperar. | TC-075 |
 | D-11 | Media | **"Perfil" del menú de usuario no hace nada**: la página sigue en "Mis servicios" y no se muestra ningún perfil. | Pasar el cursor por el nombre del usuario → "Perfil". | TC-115 |
 | D-12 | Media | **"Servicios de tercero" muestra la línea del tercero sin fecha límite ni monto** ("Total a pagar RD"), mientras Pagos sí los muestra. La consulta de facturación de esa línea responde **403**. | "Servicios de tercero". | TC-144 |
-| D-13 | Baja | En la **vista móvil**, "Comprar Internet" de la tarjeta de consumo aparece **deshabilitado** para un servicio que en escritorio sí puede comprar. | Ventana de 390 px → pestaña Internet. | TC-153 |
 | D-14 | Alta (seguridad) | **Las cookies de sesión del SSO no tienen el atributo `Secure`** (`CLARO_SSO_ACCESS_TOKEN`, `CLARO_SSO_JWT_TOKEN`, `CLARO_SSO_JWT_REFRESH_TOKEN`...). Un navegador las enviaría también por HTTP sin cifrar. Además son legibles desde JavaScript (sin `HttpOnly`). | Herramientas de desarrollo → Aplicación → Cookies. | TC-149 |
 | D-15 | Baja | En **Recargas**, al escribir un número de 10 dígitos el campo lo muestra como **"(809) -913-1515"** (guion de más). | Recargas → escribir el número. | TC-127 |
+| D-16 | Media (seguridad) | **Enumeración de usuarios en el SSO:** con un usuario que no existe, la API de login responde **"Usuario no encontrado"** (`errorCode 17`). La pantalla muestra un mensaje genérico, pero cualquiera puede consultar la API y saber qué usuarios existen. | Login con un usuario inventado y ver la respuesta de `POST /services/ssouaa/api/authenticate`. | LOGIN-014 |
+| D-17 | Alta (seguridad) | **Cerrar sesión no termina la sesión en el servidor:** una copia de las cookies tomada antes de "Cerrar sesión" sigue abriendo la cuenta después. Quien haya copiado las cookies conserva el acceso. | Copiar las cookies, cerrar sesión y abrir Mi Claro con la copia. | LOGIN-022 |
+
+D-13 se retiró: "Comprar Internet" deshabilitado en la vista móvil se debe a que la cuenta no tiene una tarjeta de crédito como método de pago (lo esperado).
 
 **Diagnóstico (TC-112):** con `packets/summation` respondiendo 200 en lugar del 500, desaparecen el `TypeError` de D-01 y los defectos D-02, D-07, D-08 y D-09. Corregir D-01 (el servicio `readSubscriber` y el control de la respuesta nula) resuelve cinco defectos.
 
@@ -162,7 +165,7 @@ Ejecución completa de todos los proyectos (`setup`, `login`, `authenticated` y 
 - En Internet aparece el texto "Contratado:" sin ningún valor a continuación.
 - El mes de la fecha de corte aparece con mayúscula ("16 de Diciembre") y en el detalle de SMS con minúscula ("16 de diciembre").
 - En el menú lateral, la opción se llama "Comprar internet" en "Servicios de tercero" y "Comprar Internet" en las demás pantallas.
-- En Prepago, "Comprar internet" y "Recargar" aparecen deshabilitados. No se pudo confirmar si es intencional.
+- En Prepago, "Comprar internet" y "Recargar" aparecen deshabilitados, y en Recargas "Comprar recarga" también: la cuenta no tiene una tarjeta de crédito como método de pago. Es lo esperado, no un defecto.
 - Un error en la consulta de consumos reemplaza todo el menú principal por la página de error, aunque el resto de la información sí se podía mostrar.
 - Con una factura vencida (TC-107, simulado), la sección Factura se ve igual que con una factura pendiente: no hay ningún aviso de "vencida".
 - La pantalla Pagos consulta la facturación de los servicios de tercero y recibe **403**. No es un problema de sesión; queda anotado en TC-103.
@@ -244,7 +247,7 @@ Agregadas tras revisar qué partes de la aplicación no tenían pruebas. Todo se
 | 15. Consultas en detalle | `15-history.spec.ts` | TC-129 facturas mensuales por servicio (orden, día de facturación, formato) · TC-130 la factura se descarga como PDF real · TC-131 / TC-132 historial de pagos · TC-133 llamadas de Postpago por sus 3 últimos periodos (día = día de corte) · TC-134 llamadas de Prepago por rango de fechas · TC-135 panel de ayuda · TC-136 Solicitudes · TC-137 Equipos en reparación · TC-138 Averías |
 | 16. Pantallas de servicios | `16-service-screens.spec.ts` | TC-139 crear avería (sin enviar) · TC-140 / TC-141 Roaming: líneas móviles y sus ajustes (sin tocarlos) · TC-142 enlaces de tarifas (página de Claro) y términos (PDF) · TC-143 Comprar Internet desde el menú hasta los tipos de paquete y cancelar · TC-144 terceros con fecha y monto (D-12) · TC-145 formulario de agregar tercero |
 | 17. Seguridad y sesión | `17-security.spec.ts` | TC-146 las 13 pantallas protegidas envían al login sin sesión · TC-147 cada pantalla conserva contenido y sesión al recargar · TC-148 la sesión sobrevive al cerrar la pestaña · TC-149 cookies de sesión con `Secure` (D-14) · TC-150 una ruta desconocida no deja la página en blanco |
-| 18. Vista móvil | `18-mobile.spec.ts` | TC-151 inicio en 390 px con todos los servicios y sin desplazamiento horizontal · TC-152 menú lateral · TC-153 "Comprar Internet" (D-13) · TC-154 nombres de la lista móvil |
+| 18. Vista móvil | `18-mobile.spec.ts` | TC-151 inicio en 390 px con todos los servicios y sin desplazamiento horizontal · TC-152 menú lateral · TC-153 "Comprar Internet" (deshabilitado sin tarjeta de crédito: observación, no defecto) · TC-154 nombres de la lista móvil |
 | 19. Calidad | `19-quality.spec.ts` | TC-155 tiempo de carga del menú principal · TC-156 auditoría básica de accesibilidad (títulos, nombres de botones, `alt`, etiquetas), con los hallazgos como observaciones |
 
 Login, en `tests/login.spec.ts`:
@@ -253,6 +256,31 @@ Login, en `tests/login.spec.ts`:
 - **LOGIN-008:** "Olvidé mi usuario/contraseña".
 - **LOGIN-009:** "Regístrate".
 - **LOGIN-005:** ahora también comprueba que, después de cerrar sesión, el botón Atrás del navegador no muestra los datos.
+
+## SSO – seguridad y casos negativos (LOGIN-010 a LOGIN-028)
+
+Archivo: `tests/sso.spec.ts` (proyecto `login`). Page object: `pages/sso.page.ts`.
+
+> **Seguridad de la cuenta:** el SSO bloquea al usuario después de 3 intentos fallidos. **Todos los casos negativos usan un usuario inventado** (`usuario.inexistente.qa.000`). La cuenta real solo se usa con su contraseña correcta (LOGIN-021 y LOGIN-022). Los formularios de recuperación y registro se validan sin enviarlos: una cédula inventada podría ser de una persona real.
+
+| Caso | Escenario | Resultado |
+|---|---|---|
+| LOGIN-010 | Cabeceras de seguridad: HSTS, `X-Frame-Options` / `frame-ancestors`, `nosniff`, CSP y sin `X-Powered-By` | ✅ (observación: la CSP permite `unsafe-inline` y `unsafe-eval`) |
+| LOGIN-011 | El login no se sirve por HTTP plano | ✅ (el puerto 80 no responde) |
+| LOGIN-012 | Las credenciales viajan solo en el cuerpo de un POST por HTTPS, nunca en la URL | ✅ |
+| LOGIN-013 | Credenciales incorrectas: 401, sin cookie de sesión, sin acceso a Mi Claro | ✅ |
+| LOGIN-014 | El login no revela si un usuario existe | 🐞 D-16 |
+| LOGIN-015 | Un usuario de solo espacios no se envía | ✅ |
+| LOGIN-016 | Entradas tipo inyección (SQL) no entran ni rompen la página | ✅ (un firewall de aplicaciones responde 200 vacío; la página no muestra mensaje) |
+| LOGIN-017 | Un script escrito como usuario no se ejecuta | ✅ |
+| LOGIN-018 | Un usuario muy largo (300 caracteres) se rechaza sin error del servidor | ✅ (observación: el campo no tiene límite de longitud) |
+| LOGIN-019 | Enter en la contraseña envía el login | ✅ (observación: tras un fallo, la contraseña queda escrita) |
+| LOGIN-020 | Un `clientId` desconocido no permite entrar | ✅ (la página abre igual; se rechaza al enviar) |
+| LOGIN-021 | Después del login el SSO no lleva a un sitio ajeno (`redirectUri` externo, *open redirect*) | ✅ (el dominio ajeno se responde localmente; nada sale del equipo) |
+| LOGIN-022 | Después de cerrar sesión, la sesión anterior no se puede reutilizar | 🐞 D-17 |
+| LOGIN-023 / 026 | Recuperación / registro: la cédula solo acepta dígitos, se formatea `000-0000000-0` y no pasa de 11 dígitos | ✅ |
+| LOGIN-024 / 027 | Recuperación / registro: una cédula incompleta no se puede enviar | ✅ (observación: el campo no se marca en rojo) |
+| LOGIN-025 / 028 | Recuperación / registro: el pasaporte quita espacios y guiones; volver regresa al login | ✅ (observación: un pasaporte de 2 caracteres se puede enviar) |
 
 ## Tiempos de espera
 

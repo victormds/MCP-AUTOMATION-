@@ -155,15 +155,18 @@ export const CONSULTAS_OPTIONS: MenuDestination[] = [
  */
 export async function clickOutsideMenu(page: Page): Promise<void> {
   const point = await page.evaluate(() => {
-    const candidates = [[0.73, 0.67], [0.9, 0.5], [0.6, 0.9], [0.95, 0.95], [0.8, 0.3]];
+    const candidates = [[0.73, 0.67], [0.9, 0.5], [0.6, 0.9], [0.95, 0.95], [0.8, 0.3], [0.97, 0.6]];
     const interactive = 'a, button, input, select, textarea, label, [role="button"], [role="tab"], [role="link"], [onclick]';
+    // Right edge of the open menu: on narrow (mobile) windows it covers most of the width.
+    const menuRight = Math.max(0, ...Array.from(document.querySelectorAll('a.navbar-link')).map((e) => e.getBoundingClientRect().right));
     for (const [fx, fy] of candidates) {
       const x = Math.round(window.innerWidth * fx);
       const y = Math.round(window.innerHeight * fy);
+      if (x <= menuRight + 8) continue;
       const el = document.elementFromPoint(x, y);
       if (el && !el.closest(interactive)) return { x, y };
     }
-    return { x: Math.round(window.innerWidth * 0.73), y: Math.round(window.innerHeight * 0.67) };
+    return { x: window.innerWidth - 5, y: Math.round(window.innerHeight * 0.67) };
   });
   await page.mouse.click(point.x, point.y);
 }

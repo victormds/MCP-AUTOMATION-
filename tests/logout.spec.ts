@@ -30,12 +30,17 @@ test('LOGIN-005 - "Cerrar sesión" ends the session and goes back to the login p
     await home.openUserMenu();
     await home.logoutLink.click();
 
-    await page.waitForURL(/usuario\.claro\.com\.do\/login/, { timeout: 30_000 });
+    await page.waitForURL(HomePage.loginUrl, { timeout: 30_000 });
     await expect(loginPage.heading).toBeVisible();
+
+    // The browser's Back button does not bring the account back.
+    await page.goBack().catch(() => {});
+    await expect.poll(() => page.url(), { message: 'Back after logout ends on login', timeout: 30_000 }).toMatch(HomePage.loginUrl);
+    await expect(page.locator('h4.card-title'), 'no account data after Back').toHaveCount(0);
 
     // The protected home page no longer opens: it redirects to login.
     await page.goto(HomePage.address);
-    await page.waitForURL(/usuario\.claro\.com\.do\/login/, { timeout: 30_000 });
+    await page.waitForURL(HomePage.loginUrl, { timeout: 30_000 });
     await expect(loginPage.heading).toBeVisible();
   } finally {
     await context.close();

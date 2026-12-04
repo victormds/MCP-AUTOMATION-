@@ -73,6 +73,43 @@ test.describe('Login - Mi Claro', () => {
     expect(afterLogin(new URL(page.url()))).toBe(true);
   });
 
+  // A made-up account that does not exist: the real test account is never
+  // used with a wrong password, so it cannot get locked.
+  const UNKNOWN_USER = 'usuario.inexistente.qa.000';
+  const WRONG_PASSWORD = 'ClaveInvalida#2026';
+
+  test('LOGIN-006 - Wrong credentials show an error and stay on the login page', async ({ page }) => {
+    await loginPage.login(UNKNOWN_USER, WRONG_PASSWORD);
+    await expect(page.getByText('El usuario y/o la contraseña son incorrectos')).toBeVisible({ timeout: 30_000 });
+    await expect(loginPage.heading).toBeVisible();
+    await expect(page).toHaveURL(HomePage.loginUrl);
+  });
+
+  test('LOGIN-007 - The password can be shown and hidden', async () => {
+    await loginPage.passwordInput.fill(WRONG_PASSWORD);
+    await expect(loginPage.passwordInput).toHaveAttribute('type', 'password');
+    await loginPage.passwordToggle.click();
+    await expect(loginPage.passwordInput, 'shown as text').toHaveAttribute('type', 'text');
+    await loginPage.passwordToggle.click();
+    await expect(loginPage.passwordInput, 'hidden again').toHaveAttribute('type', 'password');
+  });
+
+  for (const [id, name, url, title] of [
+    ['LOGIN-008', 'Olvidé mi usuario/contraseña', /\/account\/access-recovery\//, 'Recuperar cuenta Claro'],
+    ['LOGIN-009', 'Regístrate', /\/account\/register\//, 'Registro Claro'],
+  ] as const) {
+    test(`${id} - "${name}" opens its page with an empty form that cannot be sent`, async ({ page, context }) => {
+      const popup = context.waitForEvent('page', { timeout: 5_000 }).catch(() => null);
+      await (name === 'Regístrate' ? loginPage.registerLink : loginPage.forgotCredentialsButton).click();
+      const target = (await popup) ?? page;
+      await target.waitForURL(url, { timeout: 30_000 });
+      await expect(target).toHaveTitle(title);
+      await expect(target.getByRole('radio', { name: 'Cédula' }), '"Cédula" chosen by default').toBeChecked();
+      await expect(target.getByRole('textbox', { name: 'Número de documento' })).toBeEmpty();
+      await expect(target.getByRole('button', { name: 'Enviar solicitud' }), 'empty form: cannot be sent').toBeDisabled();
+    });
+  }
+
   test('LOGIN-004 - Validation when required fields are empty', async ({ page }) => {
     // The portal shows no text message: it blocks submission and highlights
     // the invalid fields with the "wrong-value" class (red border).

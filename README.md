@@ -73,15 +73,19 @@ npx playwright show-report     # open the HTML report
 | LOGIN-002 | The username field, password field and "Acceder" button are shown      | No                |
 | LOGIN-003 | A valid login opens Mi Claro (home page or device validation page)      | Yes               |
 | LOGIN-004 | Validation when the required fields are empty                           | No                |
-| LOGIN-005 | "Cerrar sesión" ends the session; the home page then redirects to login | Yes               |
+| LOGIN-005 | "Cerrar sesión" ends the session; Back and the home page then lead to login | Yes            |
+| LOGIN-006 | Wrong credentials (a made-up user) show an error and stay on login       | No                |
+| LOGIN-007 | The password can be shown and hidden                                     | No                |
+| LOGIN-008 | "Olvidé mi usuario/contraseña" opens account recovery                    | No                |
+| LOGIN-009 | "Regístrate" opens registration                                          | No                |
 
 If `CLARO_USERNAME` or `CLARO_PASSWORD` is empty, the tests that need them are **skipped**, not failed.
 
 LOGIN-005 logs in with a session of its own (keeping only the trusted-device id), so logging out does not end the session the other tests use.
 
-### Main menu (TC-001 to TC-104)
+### Main menu and app screens (TC-001 to TC-104, TC-115 to TC-156)
 
-104 cases in ten sections, one file each under `tests/dashboard/` (section 10 is the side menu). They only look and navigate: nothing is bought, paid or changed on the account. The services, numbers and balances are read from the app's API at run time, and each case runs on every service it applies to.
+146 cases in eighteen sections, one file each under `tests/dashboard/`: main menu (1-9), side menu (10), account (12), payments (13), recharges (14), Consultas in detail (15), service screens (16), security and session (17), mobile view (18) and quality (19). They only look and navigate: nothing is bought, paid or changed on the account. The services, numbers and balances are read from the app's API at run time, and each case runs on every service it applies to.
 
 See [docs/menu-principal.md](docs/menu-principal.md) for the case list, the expected result of each, the defects found and what is still pending.
 
@@ -125,7 +129,7 @@ fixtures/mi-claro.ts                      Fixtures: services from the API, API d
 tests/auth.setup.ts                       Login + device validation, saves the session
 tests/login.spec.ts                       Login page tests (no session)
 tests/logout.spec.ts                      Logout test (own session)
-tests/dashboard/01-...10-*.spec.ts        Main menu, sections 1 to 10
+tests/dashboard/01-...19-*.spec.ts        Main menu, side menu and app screens, sections 1 to 19
 tests/dashboard/helpers.ts                Shared checks (per-tab loops, balance consistency)
 tests/mocked/11-simulated-scenarios.spec.ts  Simulated scenarios TC-105 to TC-114
 fixtures/mocks.ts                         API mocks: patch the real response, scenario builders
@@ -137,6 +141,8 @@ utils/defects.ts                          Known defects (D-01...) and whether ea
 utils/env.ts                              BASE_URL / APP_URL / PAGE_LOAD_TIMEOUT from .env
 reporters/summary-reporter.ts             Writes reports/summary.md after each run
 pages/portal.page.ts                      SSO portal that sometimes appears after login ("Mi Claro" link)
+pages/account.page.ts, payments.page.ts, recharge.page.ts, history.page.ts, services.page.ts, screen.ts
+                                          Page objects of the other app screens
 docs/menu-principal.md                    Main menu cases: status, defects, pending work
 playwright.config.ts                      Projects: setup, login, authenticated, mocked
 ```

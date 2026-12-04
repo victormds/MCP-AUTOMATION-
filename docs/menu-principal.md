@@ -120,16 +120,16 @@ Leyenda: ✅ se espera que pase · ❌ se espera que falle por un defecto · ⛔
 
 La columna anterior es el resultado esperado escrito antes de ejecutar. El resultado real de cada caso, con sus notas, queda en `reports/summary.md` después de cada ejecución.
 
-## Resultado de la ejecución (4 de diciembre de 2026)
+## Resultado de la ejecución (4 de diciembre de 2026, 165 casos)
 
 Ejecución completa de todos los proyectos (`setup`, `login`, `authenticated` y `mocked`), con la sesión guardada y el dispositivo de confianza. Los casos que fallaron por lentitud del backend se volvieron a ejecutar y pasaron.
 
 | Total | ✅ Pasados | 🐞 Fallan por defecto conocido | ❌ Fallidos | ⛔ Bloqueados | ➖ No aplica |
 |---|---|---|---|---|---|
-| 119 | 92 | 18 | 0 | 6 | 3 |
+| 165 | 133 | 23 | 0 | 6 | 3 |
 
-- **Total:** 5 de login (LOGIN-001 a LOGIN-005), 104 del menú principal (TC-001 a TC-104) y 10 simulados (TC-105 a TC-114).
-- **🐞 Fallan por defecto conocido** (`expectedFailure`): TC-008, TC-017, TC-022, TC-039, TC-040, TC-042, TC-051, TC-056, TC-059, TC-064, TC-073, TC-075, TC-080, TC-082, TC-085, TC-092, TC-098, TC-102. La ejecución queda en verde mientras el defecto siga igual; si la app lo corrige, el caso avisa con "Expected to fail, but passed".
+- **Total:** 9 de login (LOGIN-001 a LOGIN-009), 104 del menú principal y el menú lateral (TC-001 a TC-104), 10 simulados (TC-105 a TC-114) y 42 de la cobertura ampliada (TC-115 a TC-156).
+- **🐞 Fallan por defecto conocido** (`expectedFailure`): TC-008, TC-017, TC-022, TC-039, TC-040, TC-042, TC-051, TC-056, TC-059, TC-064, TC-073, TC-075, TC-080, TC-082, TC-085, TC-092, TC-098, TC-102, TC-115, TC-127, TC-144, TC-149, TC-153. La ejecución queda en verde mientras el defecto siga igual; si la app lo corrige, el caso avisa con "Expected to fail, but passed".
 - **⛔ Bloqueados:** TC-023 y TC-025 (por D-02), TC-041 (por D-03), TC-068, TC-069 y TC-071 (la cuenta no tiene deuda). Todos tienen su versión simulada en la sección 11.
 - **➖ No aplica:** TC-035 (ningún servicio tiene Internet disponible hoy), TC-049 y TC-057 (ningún servicio tiene minutos o SMS agotados hoy). También tienen versión simulada.
 
@@ -147,6 +147,11 @@ Ejecución completa de todos los proyectos (`setup`, `login`, `authenticated` y 
 | D-08 | Alta | Con la página ya cargada, **"Consultas" del menú lateral no abre su submenú** (`TypeError` de D-01). Solo abre si se pulsa durante la carga. | Menú lateral → "Consultas". | TC-092, TC-098 |
 | D-09 | Alta | **Volver a "Mis servicios" desde otra sección deja la página en blanco** (pestaña superior, menú lateral o botón de volver de Pagos, Recargas y Comprar Internet). Error nuevo: `TypeError: Cannot convert undefined or null to object`, más el de D-01. | "Servicios de tercero" → "Mis servicios". | TC-008, TC-085, TC-102 |
 | D-10 | Media | **Cambiar rápido entre servicios termina en la página "Ha ocurrido un error" (Error 500)**, por el 500 de D-01. | Pulsar varios servicios seguidos sin esperar. | TC-075 |
+| D-11 | Media | **"Perfil" del menú de usuario no hace nada**: la página sigue en "Mis servicios" y no se muestra ningún perfil. | Pasar el cursor por el nombre del usuario → "Perfil". | TC-115 |
+| D-12 | Media | **"Servicios de tercero" muestra la línea del tercero sin fecha límite ni monto** ("Total a pagar RD"), mientras Pagos sí los muestra. La consulta de facturación de esa línea responde **403**. | "Servicios de tercero". | TC-144 |
+| D-13 | Baja | En la **vista móvil**, "Comprar Internet" de la tarjeta de consumo aparece **deshabilitado** para un servicio que en escritorio sí puede comprar. | Ventana de 390 px → pestaña Internet. | TC-153 |
+| D-14 | Alta (seguridad) | **Las cookies de sesión del SSO no tienen el atributo `Secure`** (`CLARO_SSO_ACCESS_TOKEN`, `CLARO_SSO_JWT_TOKEN`, `CLARO_SSO_JWT_REFRESH_TOKEN`...). Un navegador las enviaría también por HTTP sin cifrar. Además son legibles desde JavaScript (sin `HttpOnly`). | Herramientas de desarrollo → Aplicación → Cookies. | TC-149 |
+| D-15 | Baja | En **Recargas**, al escribir un número de 10 dígitos el campo lo muestra como **"(809) -913-1515"** (guion de más). | Recargas → escribir el número. | TC-127 |
 
 **Diagnóstico (TC-112):** con `packets/summation` respondiendo 200 en lugar del 500, desaparecen el `TypeError` de D-01 y los defectos D-02, D-07, D-08 y D-09. Corregir D-01 (el servicio `readSubscriber` y el control de la respuesta nula) resuelve cinco defectos.
 
@@ -226,6 +231,28 @@ Cubren lo que la cuenta de prueba no tiene hoy. Cada mock toma la respuesta **re
 | TC-114 | Regreso desde el detalle del plan | TC-025 | ✅ |
 
 No se simulan el login ni la validación por SMS (son seguridad y se prueban de verdad), ni los defectos del backend (con un mock dejarían de verse).
+
+## Secciones 12 a 19 – Cobertura ampliada (TC-115 a TC-156)
+
+Agregadas tras revisar qué partes de la aplicación no tenían pruebas. Todo se inspeccionó antes de automatizar. Solo lectura: se seleccionan líneas, se escriben valores para validar campos y se abren formularios, pero **nunca** se paga, recarga, compra, cambia el roaming, reporta una avería, agrega un tercero ni se guarda, edita o elimina una tarjeta.
+
+| Sección | Archivo | Casos |
+|---|---|---|
+| 12. Cuenta | `12-account.spec.ts` | TC-115 Perfil (D-11) · TC-116 Mis Tarjetas: tarjetas enmascaradas, sin número completo, con vencimiento · TC-117 opciones Editar / Eliminar (sin usarlas) · TC-118 "+ Agregar tarjeta" abre el registro seguro (HTTPS) con el botón deshabilitado |
+| 13. Pagos | `13-payments.spec.ts` | TC-119 "Mis servicios" coincide con lo que debe la cuenta según la API · TC-120 seleccionar un tercero actualiza contador y total, y deseleccionar vuelve a $0.00 · TC-121 "Seleccionar todo" / "Deseleccionar todo" · TC-122 el método de pago es una tarjeta guardada |
+| 14. Recargas | `14-recharges.spec.ts` | TC-123 límites y montos rápidos · TC-124 el monto solo acepta números · TC-125 un monto rápido llena el campo · TC-126 montos fuera de límite no se pueden comprar · TC-127 formato del número (D-15) · TC-128 estado del método de pago |
+| 15. Consultas en detalle | `15-history.spec.ts` | TC-129 facturas mensuales por servicio (orden, día de facturación, formato) · TC-130 la factura se descarga como PDF real · TC-131 / TC-132 historial de pagos · TC-133 llamadas de Postpago por sus 3 últimos periodos (día = día de corte) · TC-134 llamadas de Prepago por rango de fechas · TC-135 panel de ayuda · TC-136 Solicitudes · TC-137 Equipos en reparación · TC-138 Averías |
+| 16. Pantallas de servicios | `16-service-screens.spec.ts` | TC-139 crear avería (sin enviar) · TC-140 / TC-141 Roaming: líneas móviles y sus ajustes (sin tocarlos) · TC-142 enlaces de tarifas (página de Claro) y términos (PDF) · TC-143 Comprar Internet desde el menú hasta los tipos de paquete y cancelar · TC-144 terceros con fecha y monto (D-12) · TC-145 formulario de agregar tercero |
+| 17. Seguridad y sesión | `17-security.spec.ts` | TC-146 las 13 pantallas protegidas envían al login sin sesión · TC-147 cada pantalla conserva contenido y sesión al recargar · TC-148 la sesión sobrevive al cerrar la pestaña · TC-149 cookies de sesión con `Secure` (D-14) · TC-150 una ruta desconocida no deja la página en blanco |
+| 18. Vista móvil | `18-mobile.spec.ts` | TC-151 inicio en 390 px con todos los servicios y sin desplazamiento horizontal · TC-152 menú lateral · TC-153 "Comprar Internet" (D-13) · TC-154 nombres de la lista móvil |
+| 19. Calidad | `19-quality.spec.ts` | TC-155 tiempo de carga del menú principal · TC-156 auditoría básica de accesibilidad (títulos, nombres de botones, `alt`, etiquetas), con los hallazgos como observaciones |
+
+Login, en `tests/login.spec.ts`:
+- **LOGIN-006:** credenciales incorrectas con un usuario inventado, para no bloquear la cuenta real.
+- **LOGIN-007:** mostrar y ocultar la contraseña.
+- **LOGIN-008:** "Olvidé mi usuario/contraseña".
+- **LOGIN-009:** "Regístrate".
+- **LOGIN-005:** ahora también comprueba que, después de cerrar sesión, el botón Atrás del navegador no muestra los datos.
 
 ## Tiempos de espera
 

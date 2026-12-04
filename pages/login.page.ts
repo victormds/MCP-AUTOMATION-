@@ -24,6 +24,8 @@ export class LoginPage {
   readonly loginButton: Locator;
   readonly forgotCredentialsButton: Locator;
   readonly registerLink: Locator;
+  /** Eye button that shows / hides the password. */
+  readonly passwordToggle: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -34,6 +36,8 @@ export class LoginPage {
     this.loginButton = page.getByRole('button', { name: 'Acceder', exact: true });
     this.forgotCredentialsButton = page.getByRole('button', { name: 'Olvidé mi usuario/contraseña' });
     this.registerLink = page.getByRole('link', { name: 'Regístrate' });
+    // Two toggles are stacked; the one on top (the last) receives the click.
+    this.passwordToggle = page.getByRole('button', { name: /^visibility(_off)?$/ }).filter({ visible: true }).last();
   }
 
   async goto(): Promise<void> {

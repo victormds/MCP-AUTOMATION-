@@ -45,7 +45,7 @@ test.describe('11. Simulated scenarios (API mocks)', () => {
     const { home, services } = await openHome(page);
     const s = shown(home, services);
     if (s.kind === 'prepaid') notApplicable('The default service is prepaid (no bill).');
-    await expect(home.billingTitle).toHaveText('Factura');
+    await expect(home.billingTitle).toHaveText('Factura', { timeout: PAGE_LOAD_TIMEOUT });
     await expect(home.upToDateMessage, `${label(s)} owes money: not shown as up to date`).toHaveCount(0);
     await expect(home.upToDateImage).toHaveCount(0);
   });
@@ -56,7 +56,7 @@ test.describe('11. Simulated scenarios (API mocks)', () => {
     const { home, services } = await openHome(page);
     const s = shown(home, services);
     if (s.kind === 'prepaid') notApplicable('The default service is prepaid (no bill).');
-    await expect(home.billingPane, `${label(s)}: shows the amount due`).toContainText(money(DEBT));
+    await expect(home.billingPane, `${label(s)}: shows the amount due`).toContainText(money(DEBT), { timeout: PAGE_LOAD_TIMEOUT });
     observation(`Bill section with debt: "${(await home.billingPane.innerText()).replace(/\s+/g, ' ').trim()}"`);
   });
 
@@ -67,7 +67,7 @@ test.describe('11. Simulated scenarios (API mocks)', () => {
     const s = shown(home, services);
     if (s.kind === 'prepaid') notApplicable('The default service is prepaid (no bill).');
     await expect(home.upToDateMessage, `${label(s)} has an overdue bill: not shown as up to date`).toHaveCount(0);
-    await expect(home.billingPane).toContainText(money(DEBT));
+    await expect(home.billingPane).toContainText(money(DEBT), { timeout: PAGE_LOAD_TIMEOUT });
     observation(`Bill section with an overdue bill: "${(await home.billingPane.innerText()).replace(/\s+/g, ' ').trim()}"`);
   });
 

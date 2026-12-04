@@ -1,11 +1,12 @@
 import { test, expect } from '../../fixtures/mi-claro';
 import { HomePage } from '../../pages/home.page';
-import { observation } from '../../utils/results';
+import { expectedFailure, observation } from '../../utils/results';
 
-// Section 1 - Menú principal. Starts logged in (session saved by tests/auth.setup.ts).
+// Section 1 - Main menu. Starts logged in (session saved by tests/auth.setup.ts).
+// Quoted strings in locators are the app's own (Spanish) UI text.
 
-test.describe('1. Menú principal', () => {
-  test('TC-001 - El menú principal carga correctamente después del inicio de sesión', async ({ page, home, services }) => {
+test.describe('1. Main menu', () => {
+  test('TC-001 - The main menu loads after logging in', async ({ page, home, services }) => {
     await expect(page).toHaveURL(HomePage.url);
     await expect(page).toHaveTitle(HomePage.title);
     await expect(home.banner).toBeVisible();
@@ -19,17 +20,17 @@ test.describe('1. Menú principal', () => {
     await expect(page).toHaveURL(HomePage.url);
   });
 
-  test('TC-002 - Se visualiza el logo de Mi Claro', async ({ home }) => {
+  test('TC-002 - The Mi Claro logo is shown', async ({ home }) => {
     await expect(home.logoImage).toBeVisible();
     await expect(home.logoImage).toHaveAttribute('src', /mi-claro-logo/);
     const loaded = await home.logoImage.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
     expect(loaded, 'the logo image file loads').toBe(true);
     if (!(await home.logoImage.getAttribute('alt'))) {
-      observation('El logo tiene alt="" y el enlace del logo no tiene nombre accesible.');
+      observation('The logo has alt="" and the logo link has no accessible name.');
     }
   });
 
-  test('TC-003 - Se visualiza el nombre del usuario autenticado', async ({ home, api }) => {
+  test('TC-003 - The name of the logged-in user is shown', async ({ home, api }) => {
     await expect(home.userName).toBeVisible();
     const shown = (await home.userName.innerText()).trim();
     expect(shown, 'user name is not empty').not.toBe('');
@@ -39,7 +40,7 @@ test.describe('1. Menú principal', () => {
     expect(norm(shown), 'shown name is the authenticated user name').toBe(norm(fullName));
   });
 
-  test('TC-004 - El menú hamburguesa abre y cierra', async ({ home }) => {
+  test('TC-004 - The hamburger menu opens and closes', async ({ home }) => {
     const options = ['Mis servicios', 'Servicios de tercero', 'Pagos', 'Recargas', 'Averías', 'Roaming', 'Comprar Internet', 'Consultas'];
     await expect(home.sideMenuLink('Pagos')).not.toBeInViewport();
 
@@ -52,10 +53,10 @@ test.describe('1. Menú principal', () => {
     for (const name of options) {
       await expect(home.sideMenuLink(name), `"${name}" hidden after closing`).not.toBeInViewport();
     }
-    observation('El menú lateral se cierra con un clic fuera de él; la tecla Escape no lo cierra.');
+    observation('The side menu closes with a click outside it; the Escape key does not close it.');
   });
 
-  test('TC-005 - El menú de perfil se abre', async ({ home }) => {
+  test('TC-005 - The profile menu opens', async ({ home }) => {
     // The dropdown is always in the DOM (and "visible" to Playwright), clipped
     // until the hover: check whether its links are really on screen.
     expect(await home.isOnTop(home.profileLink), '"Perfil" is not shown before the hover').toBe(false);
@@ -65,12 +66,12 @@ test.describe('1. Menú principal', () => {
     }
   });
 
-  test('TC-006 - La pestaña Mis servicios está seleccionada por defecto', async ({ home }) => {
+  test('TC-006 - The "Mis servicios" tab is selected by default', async ({ home }) => {
     await expect(home.topTab('Mis servicios')).toHaveClass(/\bactive\b/);
     await expect(home.topTab('Servicios de tercero')).not.toHaveClass(/\bactive\b/);
   });
 
-  test('TC-007 - Navegación hacia Servicios de tercero', async ({ page, home }) => {
+  test('TC-007 - Navigating to "Servicios de tercero"', async ({ page, home }) => {
     await home.topTab('Servicios de tercero').click();
     await expect(page).toHaveURL(/#\/Servicios-Terceros/);
     await expect(home.topTab('Servicios de tercero')).toHaveClass(/\bactive\b/);
@@ -80,7 +81,8 @@ test.describe('1. Menú principal', () => {
     await expect(home.lineNumber).toBeHidden();
   });
 
-  test('TC-008 - Regreso a Mis servicios', async ({ page, home, services }) => {
+  test('TC-008 - Going back to "Mis servicios"', async ({ page, home, services }) => {
+    expectedFailure('D-09');
     const defaultNumber = (await home.lineNumber.innerText()).trim();
     await home.topTab('Servicios de tercero').click();
     await expect(page).toHaveURL(/#\/Servicios-Terceros/);

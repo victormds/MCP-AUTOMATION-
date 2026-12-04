@@ -1,10 +1,10 @@
 import { test, expect, calledFor } from '../../fixtures/mi-claro';
 import { label, type MiClaroService } from '../../utils/services';
 import { MONEY_FORMAT } from '../../utils/format';
-import { blocked, notApplicable } from '../../utils/results';
+import { blocked, expectedFailure, notApplicable } from '../../utils/results';
 import type { ApiData } from '../../fixtures/mi-claro';
 
-// Section 8 - Consulta de facturación. Whether a service owes money is read from
+// Section 8 - Billing. Whether a service owes money is read from
 // the billing API (billingBalance / pastDueAmount), not assumed.
 
 const billed = (services: MiClaroService[]) => services.filter((s) => s.kind !== 'prepaid');
@@ -15,10 +15,10 @@ function debt(api: ApiData, s: MiClaroService): { balance: number; pastDue: numb
   return { balance: Number(b.billingBalance ?? 0), pastDue: Number(b.pastDueAmount ?? 0) };
 }
 
-test.describe('8. Consulta de facturación', () => {
-  test('TC-065 - Se visualiza la sección Factura', async ({ home, services }) => {
+test.describe('8. Billing', () => {
+  test('TC-065 - The "Factura" (bill) section is shown', async ({ home, services }) => {
     const list = billed(services);
-    if (!list.length) notApplicable('La cuenta solo tiene servicios Prepago.');
+    if (!list.length) notApplicable('The account only has prepaid services.');
     for (const s of list) {
       await test.step(label(s), async () => {
         await home.selectService(s);
@@ -29,7 +29,7 @@ test.describe('8. Consulta de facturación', () => {
     }
   });
 
-  test('TC-066 - Mensaje «¡Tu servicio está al día!» para servicios sin deuda', async ({ home, services, api }) => {
+  test('TC-066 - Message "¡Tu servicio está al día!" (up to date) for services without debt', async ({ home, services, api }) => {
     let found = 0;
     for (const s of billed(services)) {
       await home.selectService(s);
@@ -38,38 +38,38 @@ test.describe('8. Consulta de facturación', () => {
       found++;
       await expect(home.upToDateMessage, `${label(s)} has no debt in the billing API`).toBeVisible();
     }
-    if (!found) notApplicable('Ningún servicio está sin deuda según la API de facturación.');
+    if (!found) notApplicable('No service is free of debt according to the billing API.');
   });
 
-  test('TC-067 - Indicador visual de servicio al día', async ({ home, services, api }) => {
+  test('TC-067 - Visual indicator of an up-to-date service', async ({ home, services, api }) => {
     let found = 0;
     for (const s of billed(services)) {
       await home.selectService(s);
       const d = debt(api, s);
       if (!d || d.balance > 0 || d.pastDue > 0) continue;
       found++;
-      await expect(home.upToDateImage, `${label(s)}: "al día" image`).toBeVisible();
+      await expect(home.upToDateImage, `${label(s)}: "up to date" image`).toBeVisible();
       const loaded = await home.upToDateImage.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
       expect(loaded, 'the image file loads').toBe(true);
       await expect(home.billingPane.locator('.callout')).toHaveClass(/hollow-success/);
     }
-    if (!found) notApplicable('Ningún servicio está al día según la API de facturación.');
+    if (!found) notApplicable('No service is up to date according to the billing API.');
   });
 
-  test('TC-068 - Información de un servicio con factura pendiente', async ({ home, services, api }) => {
+  test('TC-068 - Information of a service with a pending bill', async ({ home, services, api }) => {
     for (const s of billed(services)) await home.selectService(s);
     const pending = billed(services).filter((s) => (debt(api, s)?.balance ?? 0) > 0);
-    if (!pending.length) blocked('Ningún servicio de la cuenta tiene factura pendiente; hace falta una cuenta con deuda para validar este caso.');
+    if (!pending.length) blocked('No service of the account has a pending bill; an account with debt is needed to check this case.');
     for (const s of pending) {
       await home.selectService(s);
-      await expect(home.upToDateMessage, `${label(s)} owes money: not shown as "al día"`).toHaveCount(0);
+      await expect(home.upToDateMessage, `${label(s)} owes money: not shown as up to date`).toHaveCount(0);
     }
   });
 
-  test('TC-069 - Visualización del monto pendiente', async ({ home, services, api }) => {
+  test('TC-069 - The amount due is shown', async ({ home, services, api }) => {
     for (const s of billed(services)) await home.selectService(s);
     const pending = billed(services).filter((s) => (debt(api, s)?.balance ?? 0) > 0);
-    if (!pending.length) blocked('Ningún servicio de la cuenta tiene monto pendiente; hace falta una cuenta con deuda.');
+    if (!pending.length) blocked('No service of the account has an amount due; an account with debt is needed.');
     for (const s of pending) {
       await home.selectService(s);
       const formatted = String(api.billing.get(s.msisdn)?.billingBalanceFormatted ?? '').trim();
@@ -77,7 +77,7 @@ test.describe('8. Consulta de facturación', () => {
     }
   });
 
-  test('TC-070 - Formato monetario de los balances', async ({ home, services }) => {
+  test('TC-070 - Money format of the balances', async ({ home, services }) => {
     let checked = 0;
     for (const s of services) {
       await test.step(label(s), async () => {
@@ -90,22 +90,22 @@ test.describe('8. Consulta de facturación', () => {
         }
       });
     }
-    if (!checked) blocked('Ningún servicio muestra montos en la sección de facturación o balance.');
+    if (!checked) blocked('No service shows amounts in the billing or balance section.');
   });
 
-  test('TC-071 - Información de un servicio con factura vencida', async ({ home, services, api }) => {
+  test('TC-071 - Information of a service with an overdue bill', async ({ home, services, api }) => {
     for (const s of billed(services)) await home.selectService(s);
     const overdue = billed(services).filter((s) => (debt(api, s)?.pastDue ?? 0) > 0);
-    if (!overdue.length) blocked('Ningún servicio de la cuenta tiene factura vencida; hace falta una cuenta con deuda vencida.');
+    if (!overdue.length) blocked('No service of the account has an overdue bill; an account with overdue debt is needed.');
     for (const s of overdue) {
       await home.selectService(s);
-      await expect(home.upToDateMessage, `${label(s)} has an overdue bill: not shown as "al día"`).toHaveCount(0);
+      await expect(home.upToDateMessage, `${label(s)} has an overdue bill: not shown as up to date`).toHaveCount(0);
     }
   });
 
-  test('TC-072 - Comportamiento de la sección Factura para servicios Prepago', async ({ home, services }) => {
+  test('TC-072 - The "Factura" section for prepaid services', async ({ home, services }) => {
     const prepaid = services.filter((s) => s.kind === 'prepaid');
-    if (!prepaid.length) notApplicable('La cuenta no tiene servicios Prepago.');
+    if (!prepaid.length) notApplicable('The account has no prepaid services.');
     for (const s of prepaid) {
       await test.step(label(s), async () => {
         await home.selectService(s);
@@ -121,8 +121,9 @@ test.describe('8. Consulta de facturación', () => {
     }
   });
 
-  test('TC-073 - La facturación se actualiza al cambiar de servicio', async ({ home, services, api }) => {
-    if (services.length < 2) notApplicable('La cuenta tiene un solo servicio.');
+  test('TC-073 - Billing updates when switching service', async ({ home, services, api }) => {
+    if (services.length < 2) notApplicable('The account has a single service.');
+    expectedFailure('D-07'); // going back to the default service
     const first = new Map<string, string>();
     for (const round of [1, 2]) {
       for (const s of services) {

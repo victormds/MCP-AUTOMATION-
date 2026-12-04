@@ -7,6 +7,9 @@ import { authFile } from '../utils/auth';
 const username = process.env.CLARO_USERNAME ?? '';
 const password = process.env.CLARO_PASSWORD ?? '';
 
+// This test types the password: no trace or screenshot, which would record it.
+test.use({ trace: 'off', screenshot: 'off' });
+
 test('LOGIN-005 - "Cerrar sesión" ends the session and goes back to the login page', async ({ browser }) => {
   test.skip(!username || !password, 'CLARO_USERNAME / CLARO_PASSWORD are not set in .env');
 

@@ -1,9 +1,9 @@
 import { test, expect, serviceOfKind } from '../../fixtures/mi-claro';
 import type { HomePage } from '../../pages/home.page';
 import { label, type MiClaroService, type ServiceKind } from '../../utils/services';
-import { notApplicable } from '../../utils/results';
+import { expectedFailure, notApplicable } from '../../utils/results';
 
-// Section 2 - Administración de servicios. Services come from the API at run time.
+// Section 2 - Managing services ("Administrar servicios"). Services come from the API at run time.
 
 /** Checks that the service card shows the given service, as the API describes it. */
 async function expectCardShows(home: HomePage, s: MiClaroService): Promise<void> {
@@ -15,14 +15,14 @@ async function expectCardShows(home: HomePage, s: MiClaroService): Promise<void>
 
 async function selectKind(home: HomePage, services: MiClaroService[], kind: ServiceKind, name: string) {
   const s = serviceOfKind(services, kind);
-  if (!s) notApplicable(`La cuenta no tiene un servicio ${name}.`);
+  if (!s) notApplicable(`The account has no ${name} service.`);
   await home.switchService(s);
   await expectCardShows(home, s);
   await expect(home.serviceLink(s)).toHaveClass(/\bactive\b/);
 }
 
-test.describe('2. Administración de servicios', () => {
-  test('TC-009 - Se visualizan los servicios asociados al usuario', async ({ home, services }) => {
+test.describe('2. Managing services', () => {
+  test('TC-009 - The services of the user are listed', async ({ home, services }) => {
     expect(services.length, 'the account has services').toBeGreaterThan(0);
     await expect(home.manageServicesHeading).toBeVisible();
     await expect(home.serviceItems).toHaveCount(services.length);
@@ -34,7 +34,7 @@ test.describe('2. Administración de servicios', () => {
     }
   });
 
-  test('TC-010 - El servicio predeterminado queda seleccionado', async ({ page, home, services }) => {
+  test('TC-010 - The default service is selected', async ({ page, home, services }) => {
     const active = home.serviceItems.locator('a.active');
     await expect(active, 'exactly one service is selected').toHaveCount(1);
     const msisdn = (await active.locator('xpath=..').getAttribute('id'))!.replace('service-list-item-id-', '');
@@ -43,20 +43,20 @@ test.describe('2. Administración de servicios', () => {
     await expectCardShows(home, selected!);
   });
 
-  test('TC-011 - Selección de un servicio Postpago', async ({ home, services }) => {
-    await selectKind(home, services, 'postpaid', 'Postpago');
+  test('TC-011 - Selecting a postpaid service', async ({ home, services }) => {
+    await selectKind(home, services, 'postpaid', 'postpaid');
   });
 
-  test('TC-012 - Selección de un servicio Prepago', async ({ home, services }) => {
-    await selectKind(home, services, 'prepaid', 'Prepago');
+  test('TC-012 - Selecting a prepaid service', async ({ home, services }) => {
+    await selectKind(home, services, 'prepaid', 'prepaid');
   });
 
-  test('TC-013 - Selección del servicio Plan Empleados IP (Multiplan)', async ({ home, services }) => {
+  test('TC-013 - Selecting the "Plan Empleados IP" service (Multiplan)', async ({ home, services }) => {
     await selectKind(home, services, 'multiplan', 'Multiplan (Plan Empleados IP)');
   });
 
-  test('TC-014 - El servicio seleccionado se encuentra resaltado', async ({ home, services }) => {
-    if (services.length < 2) notApplicable('La cuenta tiene un solo servicio.');
+  test('TC-014 - The selected service is highlighted', async ({ home, services }) => {
+    if (services.length < 2) notApplicable('The account has a single service.');
     for (const s of services) {
       await test.step(label(s), async () => {
         await home.switchService(s);
@@ -76,8 +76,8 @@ test.describe('2. Administración de servicios', () => {
     }
   });
 
-  test('TC-015 - La información se actualiza al cambiar de servicio', async ({ home, services }) => {
-    if (services.length < 2) notApplicable('La cuenta tiene un solo servicio.');
+  test('TC-015 - The information updates when switching service', async ({ home, services }) => {
+    if (services.length < 2) notApplicable('The account has a single service.');
     const seen = new Map<string, string>();
     for (const s of services) {
       await home.switchService(s);
@@ -87,7 +87,7 @@ test.describe('2. Administración de servicios', () => {
     expect(new Set(seen.values()).size, 'each service shows its own information').toBe(services.length);
   });
 
-  test('TC-016 - El número del panel principal coincide con el servicio seleccionado', async ({ home, services }) => {
+  test('TC-016 - The number on the main card matches the selected service', async ({ home, services }) => {
     for (const s of services) {
       await test.step(label(s), async () => {
         await home.switchService(s);
@@ -97,8 +97,9 @@ test.describe('2. Administración de servicios', () => {
     }
   });
 
-  test('TC-017 - No se mezclan datos al cambiar consecutivamente entre servicios', async ({ home, services }) => {
-    if (services.length < 2) notApplicable('La cuenta tiene un solo servicio.');
+  test('TC-017 - Data does not mix when switching services repeatedly', async ({ home, services }) => {
+    if (services.length < 2) notApplicable('The account has a single service.');
+    expectedFailure('D-07'); // going back to the default service
     const firstVisit = new Map<string, string[]>();
     // Two rounds through every service, then backwards.
     const order = [...services, ...services, ...[...services].reverse()];
@@ -114,7 +115,7 @@ test.describe('2. Administración de servicios', () => {
     }
   });
 
-  test('TC-018 - No existen servicios duplicados', async ({ home, services }) => {
+  test('TC-018 - No service is listed twice', async ({ home, services }) => {
     const listed = await home.listedMsisdns();
     expect(new Set(listed).size, 'no number is listed twice').toBe(listed.length);
     expect(new Set(services.map((s) => s.msisdn)).size, 'the API has no duplicated number').toBe(services.length);

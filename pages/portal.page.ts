@@ -1,4 +1,5 @@
 import { type Locator, type Page } from '@playwright/test';
+import { SSO_URL, escapeRegExp } from '../utils/env';
 
 /**
  * Claro SSO portal (usuario.claro.com.do/), "Hola ¡Bienvenid@ a Claro!".
@@ -8,7 +9,7 @@ import { type Locator, type Page } from '@playwright/test';
  * user then chooses the portal to open: "Mi Claro" or "Tienda en línea".
  */
 export class PortalPage {
-  static readonly url = /^https:\/\/usuario\.claro\.com\.do\/(#.*)?$/;
+  static readonly url = new RegExp(`^${escapeRegExp(SSO_URL)}(#.*)?$`);
 
   readonly page: Page;
   readonly heading: Locator;

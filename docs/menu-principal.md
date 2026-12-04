@@ -12,7 +12,7 @@ npx playwright test tests/dashboard/04-internet.spec.ts        # una sección
 npx playwright show-report                                     # resultados y anotaciones
 ```
 
-En el reporte, cada caso lleva anotaciones con su situación: **No aplica**, **Bloqueado**, **Defecto**, **Simulado** u **Observación**. Los casos "No aplica" y "Bloqueado" aparecen como *skipped*, con el motivo.
+En el reporte, cada caso lleva anotaciones (en inglés) con su situación: **Not applicable** (no aplica), **Blocked** (bloqueado), **Defect** (defecto), **Simulated** (simulado) u **Observation** (observación). Los casos "Not applicable" y "Blocked" aparecen como *skipped*, con el motivo. Los títulos de los casos en el código están en inglés; esta tabla usa los nombres del requerimiento.
 
 ## Reglas que siguen las pruebas
 
@@ -118,24 +118,37 @@ Leyenda: ✅ se espera que pase · ❌ se espera que falle por un defecto · ⛔
 | TC-081 | Usuario sin servicios | ✅ | Simulado. Muestra "Sin servicios" |
 | TC-082 | Sin errores críticos en consola | ❌ | D-01 |
 
-### Resumen esperado (sin ejecutar)
+La columna anterior es el resultado esperado escrito antes de ejecutar. El resultado real de cada caso, con sus notas, queda en `reports/summary.md` después de cada ejecución.
 
-| Total | ✅ Exitosos | ❌ Fallidos | ⛔ Bloqueados | ➖ No aplica | ❓ Sin confirmar |
+## Resultado de la ejecución (4 de diciembre de 2026)
+
+Ejecución completa de todos los proyectos (`setup`, `login`, `authenticated` y `mocked`), con la sesión guardada y el dispositivo de confianza. Los casos que fallaron por lentitud del backend se volvieron a ejecutar y pasaron.
+
+| Total | ✅ Pasados | 🐞 Fallan por defecto conocido | ❌ Fallidos | ⛔ Bloqueados | ➖ No aplica |
 |---|---|---|---|---|---|
-| 82 | 66 | 6 | 6 | 3 | 1 |
+| 119 | 92 | 18 | 0 | 6 | 3 |
 
-Los casos ➖ dependen de los datos del momento: si un servicio agota o recupera saldo, pasan a ejecutarse solos.
+- **Total:** 5 de login (LOGIN-001 a LOGIN-005), 104 del menú principal (TC-001 a TC-104) y 10 simulados (TC-105 a TC-114).
+- **🐞 Fallan por defecto conocido** (`expectedFailure`): TC-008, TC-017, TC-022, TC-039, TC-040, TC-042, TC-051, TC-056, TC-059, TC-064, TC-073, TC-075, TC-080, TC-082, TC-085, TC-092, TC-098, TC-102. La ejecución queda en verde mientras el defecto siga igual; si la app lo corrige, el caso avisa con "Expected to fail, but passed".
+- **⛔ Bloqueados:** TC-023 y TC-025 (por D-02), TC-041 (por D-03), TC-068, TC-069 y TC-071 (la cuenta no tiene deuda). Todos tienen su versión simulada en la sección 11.
+- **➖ No aplica:** TC-035 (ningún servicio tiene Internet disponible hoy), TC-049 y TC-057 (ningún servicio tiene minutos o SMS agotados hoy). También tienen versión simulada.
 
-## Defectos encontrados durante la inspección
+## Defectos encontrados
 
 | ID | Severidad | Defecto | Cómo se reproduce | Casos |
 |---|---|---|---|---|
-| D-01 | Alta | `GET /services/mcpinternet/api/packets/summation/<número>` responde **500** para todos los servicios, y el código no controla la respuesta nula: `TypeError: Cannot read properties of null (reading 'offers')` en `getPackageSummationOffers`. | Abrir el menú principal con las herramientas de desarrollo abiertas. | TC-082 |
-| D-02 | Alta | **"Ver detalles del plan" no abre el detalle** cuando la página ya terminó de cargar. El clic lanza el `TypeError` de D-01 y el modal no aparece, ni con el navegador visible. Solo abre si se pulsa durante la carga, antes de que falle la consulta de D-01. | Esperar a que cargue el menú y pulsar "Ver detalles del plan". | TC-022 (bloquea TC-023 y TC-025) |
+| D-01 | Alta | `GET /services/mcpinternet/api/packets/summation/<número>` responde **500** para todos los servicios (el backend recibe un 503 de `readSubscriber`), y el código no controla la respuesta nula: `TypeError: Cannot read properties of null (reading 'offers')` en `getPackageSummationOffers`. **Es la causa de D-02, D-07, D-08, D-09 y D-10** (ver TC-112). | Abrir el menú principal con las herramientas de desarrollo abiertas. | TC-082 |
+| D-02 | Alta | **"Ver detalles del plan" no abre el detalle** cuando la página ya terminó de cargar. El clic lanza el `TypeError` de D-01. | Esperar a que cargue el menú y pulsar "Ver detalles del plan". | TC-022 (bloquea TC-023 y TC-025) |
 | D-03 | Media | En la pestaña Internet, **"Ver más" no hace nada**: su contenedor está vacío y el botón no tiene `data-target` (en Minutos y SMS sí lo tiene). | Servicio Postpago → Internet → "Ver más". | TC-039, TC-040 (bloquea TC-041) |
-| D-04 | Media | El detalle de **SMS muestra dos bloques "Rollover de meses anteriores"** con valores distintos (4,000 y 3,000). El primero repite el total, así que el desglose no cuadra: 1,000 contratados + 3,000 de rollover = 4,000 de total. | Servicio Postpago → SMS → "Ver más". | TC-056 |
-| D-05 | Alta | Si falla la consulta de facturación (`/mcpbilling/api/info`), la sección Factura muestra **«¡Tu servicio está al día!»** aunque no hay datos, y la fecha de corte queda vacía. El cliente puede creer que no debe nada. | Simular un 500 en esa consulta (TC-080). | TC-080 |
+| D-04 | Media | El detalle de **SMS muestra dos bloques "Rollover de meses anteriores"** con valores distintos. La API manda un bloque `ROLLOVER` de resumen ("Suma de contratado más rollover") que la pantalla muestra como otro rollover, y además con la unidad "Mins" en vez de "SMS". | Servicio Postpago → SMS → "Ver más". | TC-056 |
+| D-05 | Alta | Si falla la consulta de facturación (`/mcpbilling/api/info`), la sección Factura muestra **«¡Tu servicio está al día!»** aunque no hay datos. El cliente puede creer que no debe nada. | Simular un 500 en esa consulta (TC-080). | TC-080 |
 | D-06 | Baja | El detalle del plan **Multiplan se abre sin contenido**: solo tiene el título y el nombre del plan. | Servicio Multiplan → "Ver detalles del plan" (cuando abre). | TC-023 |
+| D-07 | Alta | Después de elegir otro servicio en "Administrar servicios", **volver a elegir el servicio predeterminado no hace nada**: el cambio se corta en el `TypeError` de D-01. | Elegir Prepago, luego Postpago. | TC-017, TC-042, TC-051, TC-059, TC-064, TC-073 |
+| D-08 | Alta | Con la página ya cargada, **"Consultas" del menú lateral no abre su submenú** (`TypeError` de D-01). Solo abre si se pulsa durante la carga. | Menú lateral → "Consultas". | TC-092, TC-098 |
+| D-09 | Alta | **Volver a "Mis servicios" desde otra sección deja la página en blanco** (pestaña superior, menú lateral o botón de volver de Pagos, Recargas y Comprar Internet). Error nuevo: `TypeError: Cannot convert undefined or null to object`, más el de D-01. | "Servicios de tercero" → "Mis servicios". | TC-008, TC-085, TC-102 |
+| D-10 | Media | **Cambiar rápido entre servicios termina en la página "Ha ocurrido un error" (Error 500)**, por el 500 de D-01. | Pulsar varios servicios seguidos sin esperar. | TC-075 |
+
+**Diagnóstico (TC-112):** con `packets/summation` respondiendo 200 en lugar del 500, desaparecen el `TypeError` de D-01 y los defectos D-02, D-07, D-08 y D-09. Corregir D-01 (el servicio `readSubscriber` y el control de la respuesta nula) resuelve cinco defectos.
 
 ## Observaciones (no son fallos de un caso)
 
@@ -143,46 +156,43 @@ Los casos ➖ dependen de los datos del momento: si un servicio agota o recupera
 - El enlace del logo no tiene nombre accesible (`alt=""`).
 - En Internet aparece el texto "Contratado:" sin ningún valor a continuación.
 - El mes de la fecha de corte aparece con mayúscula ("16 de Diciembre") y en el detalle de SMS con minúscula ("16 de diciembre").
+- En el menú lateral, la opción se llama "Comprar internet" en "Servicios de tercero" y "Comprar Internet" en las demás pantallas.
 - En Prepago, "Comprar internet" y "Recargar" aparecen deshabilitados. No se pudo confirmar si es intencional.
 - Un error en la consulta de consumos reemplaza todo el menú principal por la página de error, aunque el resto de la información sí se podía mostrar.
-- Al cargar la página, la pestaña Internet muestra un momento "No tienes paquete de Internet vigente" antes de mostrar los datos reales. Las pruebas esperan a que termine la carga para no leer ese estado.
+- Con una factura vencida (TC-107, simulado), la sección Factura se ve igual que con una factura pendiente: no hay ningún aviso de "vencida".
+- La pantalla Pagos consulta la facturación de los servicios de tercero y recibe **403**. No es un problema de sesión; queda anotado en TC-103.
+- Al cargar la página, la pestaña Internet muestra un momento "No tienes paquete de Internet vigente" antes de los datos reales, y Cambiazo carga sus datos después de abrir la pestaña. Las pruebas esperan a que termine la carga.
 
 ## Sección 10 – Navegación del menú lateral (TC-083 a TC-104)
 
-Archivo: `tests/dashboard/10-menu-lateral.spec.ts`. Componente: `pages/side-menu.component.ts`.
+Archivo: `tests/dashboard/10-side-menu.spec.ts`. Componente: `pages/side-menu.component.ts`.
 
-> **Implementado sin ejecutar y sin inspeccionar los destinos.** El servicio de autenticación de Claro no responde: `POST /services/ssouaa/api/authenticate` queda sin respuesta. Lo confirmado del menú son las opciones, el submenú Consultas, el cierre con clic fuera y "Mis servicios" resaltado en el inicio. A qué pantalla lleva cada opción **no está confirmado**, así que no se escribió en las pruebas.
+Cada opción se valida por su ruta, el título de la pestaña, dos elementos principales de la pantalla, la sesión activa y la ausencia de la página de error. Pagos, Recargas y Comprar Internet abren **pantallas de flujo completo**: su propio encabezado con botón de volver (`button.btn-back`), sin menú lateral ni nombre de usuario. Las pruebas salen de ellas con ese botón.
 
-Cómo se valida cada opción:
-
-- **Siempre (sin depender de la inspección):** la app deja el menú (cambia la URL o abre otra pestaña), la sesión sigue activa (no vuelve al login), no aparece la página de error, la pantalla muestra contenido (un título o un diálogo) y no hay errores nuevos de JavaScript.
-- **Cuando el destino está confirmado:** además se comprueba la URL (`route`) y un elemento principal de la pantalla (`ready`) definidos en `SIDE_MENU_OPTIONS` / `CONSULTAS_OPTIONS`. Hoy solo están confirmados "Mis servicios" y "Servicios de tercero".
-- **Mientras falte confirmar:** la prueba deja la anotación **"Pendiente de inspección"** con la URL a la que llegó. Para completarla basta con rellenar `route` y `ready` en la tabla del componente.
-
-| Caso | Escenario | Estado |
+| Caso | Escenario | Resultado |
 |---|---|---|
-| TC-083 | Botón de menú hamburguesa visible | Sin ejecutar |
-| TC-084 | Apertura y cierre consecutivo (5 ciclos) | Sin ejecutar |
-| TC-085 | Navegación a Mis servicios | Sin ejecutar · destino confirmado |
-| TC-086 | Navegación a Servicios de tercero | Sin ejecutar · destino confirmado |
-| TC-087 | Navegación a Pagos | Sin ejecutar · destino pendiente de inspección |
-| TC-088 | Navegación a Recargas | Sin ejecutar · destino pendiente de inspección |
-| TC-089 | Navegación a Averías | Sin ejecutar · destino pendiente de inspección |
-| TC-090 | Navegación a Roaming | Sin ejecutar · destino pendiente de inspección |
-| TC-091 | Navegación a Comprar Internet | Sin ejecutar · destino pendiente de inspección |
-| TC-092 | Apertura del submenú Consultas | Sin ejecutar |
-| TC-093 | Consultas > Pagos | Sin ejecutar · destino pendiente de inspección |
-| TC-094 | Consultas > Facturas | Sin ejecutar · destino pendiente de inspección |
-| TC-095 | Consultas > Llamadas salientes | Sin ejecutar · destino pendiente de inspección |
-| TC-096 | Consultas > Solicitudes | Sin ejecutar · destino pendiente de inspección |
-| TC-097 | Consultas > Equipos en reparación | Sin ejecutar · destino pendiente de inspección |
-| TC-098 | Regreso de Consultas al menú principal | Sin ejecutar · el selector de "← Consultas" está por confirmar |
-| TC-099 | Opción seleccionada resaltada, cuando corresponde | Sin ejecutar · confirmado solo para "Mis servicios" |
-| TC-100 | El menú se abre de nuevo tras navegar | Sin ejecutar |
-| TC-101 | Navegación consecutiva por todas las opciones | Sin ejecutar |
-| TC-102 | Regreso a Mis servicios desde cada sección | Sin ejecutar |
-| TC-103 | La sesión permanece activa | Sin ejecutar |
-| TC-104 | Sin errores críticos durante la navegación del menú | Sin ejecutar · solo cuentan los errores nuevos; los del inicio son de TC-082 (D-01) |
+| TC-083 | Botón de menú hamburguesa visible | ✅ |
+| TC-084 | Apertura y cierre consecutivo (5 ciclos) | ✅ |
+| TC-085 | Navegación a Mis servicios | 🐞 D-09 |
+| TC-086 | Navegación a Servicios de tercero (`#/Servicios-Terceros`) | ✅ |
+| TC-087 | Navegación a Pagos (`#/Pagos`, flujo completo) | ✅ |
+| TC-088 | Navegación a Recargas (`#/Recarga`, flujo completo) | ✅ |
+| TC-089 | Navegación a Averías (`#/Avería`) | ✅ |
+| TC-090 | Navegación a Roaming (`#/Roaming`) | ✅ |
+| TC-091 | Navegación a Comprar Internet (`#/Compra-Paquetes`, flujo completo) | ✅ |
+| TC-092 | Apertura del submenú Consultas | 🐞 D-08 |
+| TC-093 | Consultas > Pagos (`#/Historial-pagos`) | ✅ (pantalla validada abriéndola por su ruta, por D-08) |
+| TC-094 | Consultas > Facturas (`#/Historial-facturas`) | ✅ (ídem) |
+| TC-095 | Consultas > Llamadas salientes (`#/Historial-llamadas`) | ✅ (ídem) |
+| TC-096 | Consultas > Solicitudes (`#/Ordenes`) | ✅ (ídem) |
+| TC-097 | Consultas > Equipos en reparación (`#/Equipos-Reparacion`) | ✅ (ídem) |
+| TC-098 | Regreso de Consultas al menú principal | 🐞 D-08 |
+| TC-099 | Opción seleccionada resaltada, cuando corresponde | ✅ |
+| TC-100 | El menú se abre de nuevo tras navegar | ✅ |
+| TC-101 | Navegación consecutiva por todas las opciones | ✅ |
+| TC-102 | Regreso a Mis servicios desde cada sección | 🐞 D-09 |
+| TC-103 | La sesión permanece activa | ✅ |
+| TC-104 | Sin errores críticos durante la navegación del menú | ✅ (el error de D-09 queda anotado, no se cuenta como nuevo) |
 
 Puntos del requerimiento que no generan un caso nuevo, para no duplicar:
 
@@ -196,11 +206,34 @@ Puntos del requerimiento que no generan un caso nuevo, para no duplicar:
 
 Para no hacer pagos, recargas, compras ni reportes de averías, las pruebas solo abren cada pantalla y no envían ningún formulario.
 
-## Pendiente para la revalidación
+## Sección 11 – Escenarios simulados (TC-105 a TC-114)
 
-1. Ejecutar `npm run auth` si la sesión guardada caducó. El setup vuelve a entrar sin SMS gracias al dispositivo de confianza.
-2. Ejecutar la suite completa y comparar con la tabla de arriba.
+Archivo: `tests/mocked/11-simulated-scenarios.spec.ts`. Mocks: `fixtures/mocks.ts`. Proyecto: `mocked`.
+
+Cubren lo que la cuenta de prueba no tiene hoy. Cada mock toma la respuesta **real** de la API y cambia solo los campos del escenario, así que el formato siempre es el actual. Validan cómo muestra la página los datos, no el backend; los casos con datos reales siguen igual.
+
+| Caso | Escenario simulado | Reemplaza a | Resultado |
+|---|---|---|---|
+| TC-105 | Factura pendiente (`billingBalance` > 0) | TC-068 | ✅ |
+| TC-106 | Se muestra el monto pendiente | TC-069 | ✅ |
+| TC-107 | Factura vencida (`pastDueAmount` > 0) | TC-071 | ✅ (sin aviso de "vencida", ver observaciones) |
+| TC-108 | Internet disponible | TC-035 | ✅ |
+| TC-109 | Minutos agotados | TC-049 | ✅ |
+| TC-110 | SMS agotados | TC-057 | ✅ |
+| TC-111 | Servicio no elegible para Cambiazo (fechas futuras) | TC-063 | ✅ |
+| TC-112 | Diagnóstico: `packets/summation` responde | D-01 | ✅ D-02, D-07, D-08 y D-09 no se reproducen |
+| TC-113 | Información del detalle del plan | TC-023 | ✅ |
+| TC-114 | Regreso desde el detalle del plan | TC-025 | ✅ |
+
+No se simulan el login ni la validación por SMS (son seguridad y se prueban de verdad), ni los defectos del backend (con un mock dejarían de verse).
+
+## Tiempos de espera
+
+Las cargas y los clics esperan como máximo `PAGE_LOAD_TIMEOUT` (45 s por defecto, configurable en `.env`); no es una pausa fija, la prueba sigue en cuanto la página está lista. Cada caso tiene 2 minutos y los recorridos por todas las pantallas (TC-099 a TC-104) 5 minutos. En momentos de lentitud del backend (respuestas de más de 45 s) algunos casos pueden fallar por tiempo; se vuelven a ejecutar y pasan.
+
+## Pendiente
+
+1. Reportar D-01 a D-10 al equipo de Mi Claro; empezar por D-01, que resuelve cinco.
+2. Conseguir una cuenta con deuda, con minutos o SMS agotados y con un servicio no elegible para Cambiazo, para validar con datos reales lo que hoy está simulado.
 3. Confirmar TC-038: adónde lleva "Cancelar" en `#/Seleccion-Paquetes`.
-4. Confirmar que estos locators funcionan en una ejecución real: el nombre del plan (`p` siguiente a "Plan") y la fecha (`p` siguiente a "Fecha de corte:").
-5. Revisar si D-01 y D-02 siguen ocurriendo una vez restablecidos los servicios caídos.
-6. Menú lateral: inspeccionar cada opción y cada opción de Consultas, completar `route` y `ready` en `pages/side-menu.component.ts` y confirmar el selector de "← Consultas" (TC-098).
+4. Cuando se corrija un defecto, poner `reproducible: false` en `utils/defects.ts` (o quitarlo) y actualizar este documento.

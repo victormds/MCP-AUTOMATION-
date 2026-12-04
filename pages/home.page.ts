@@ -1,5 +1,8 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type { MiClaroService } from '../utils/services';
+import { APP_URL, PAGE_LOAD_TIMEOUT, SSO_URL, escapeRegExp } from '../utils/env';
+import { defect } from '../utils/results';
+import { clickOutsideMenu } from './side-menu.component';
 
 /**
  * Mi Claro home page / main menu, "Mis servicios" (miclaro.claro.com.do/#/Pagina-Inicio).
@@ -33,10 +36,10 @@ import type { MiClaroService } from '../utils/services';
  * Going to the same #/ route with page.goto() does not reload the app.
  */
 export class HomePage {
-  static readonly address = 'https://miclaro.claro.com.do/#/Pagina-Inicio';
-  static readonly url = /^https:\/\/miclaro\.claro\.com\.do\/.*#\/Pagina-Inicio/;
+  static readonly address = `${APP_URL}#/Pagina-Inicio`;
+  static readonly url = new RegExp(`^${escapeRegExp(APP_URL)}.*#/Pagina-Inicio`);
   static readonly title = 'Mis Servicios - Mi Claro';
-  static readonly loginUrl = /usuario\.claro\.com\.do\/login/;
+  static readonly loginUrl = new RegExp(`${escapeRegExp(SSO_URL)}login`);
 
   readonly page: Page;
 
@@ -149,14 +152,25 @@ export class HomePage {
   }
 
   /**
-   * Waits until the dashboard has its data. Right after loading, the usage
-   * card shows "No tienes paquete de Internet vigente" for a moment before
-   * the real data arrives, so waiting for the card alone is not enough.
+   * Opens the home page with a full reload. page.goto() to the same #/ route
+   * does not reload the app, so it cannot recover a broken or blank page (D-09).
+   */
+  async reloadHome(): Promise<void> {
+    await this.page.goto(HomePage.address);
+    await this.page.reload();
+    await this.waitForDashboard();
+  }
+
+  /**
+   * Waits until the dashboard has its data, up to PAGE_LOAD_TIMEOUT. Right
+   * after loading, the usage card shows "No tienes paquete de Internet vigente"
+   * (no Internet package) for a moment before the real data arrives, so
+   * waiting for the card alone is not enough.
    */
   async waitForDashboard(): Promise<void> {
-    await expect(this.lineNumber).toBeVisible({ timeout: 30_000 });
-    await this.page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {});
-    await expect(this.activePanel).toBeVisible();
+    await expect(this.lineNumber).toBeVisible({ timeout: PAGE_LOAD_TIMEOUT });
+    await this.page.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
+    await expect(this.activePanel).toBeVisible({ timeout: PAGE_LOAD_TIMEOUT });
     if (!this.defaultMsisdn) {
       const id = await this.serviceItems.filter({ has: this.page.locator('a.active') }).first().getAttribute('id');
       this.defaultMsisdn = id?.replace('service-list-item-id-', '');
@@ -169,12 +183,12 @@ export class HomePage {
 
   /** Side menu option (a.navbar-link): the usage card also has a "Comprar Internet" link. */
   sideMenuLink(name: string): Locator {
-    return this.page.locator('a.navbar-link').filter({ hasText: new RegExp(`^\\s*${name}\\s*(chevron_right)?\\s*$`) }).first();
+    return this.page.locator('a.navbar-link').filter({ hasText: new RegExp(`^\\s*${name}\\s*(chevron_right)?\\s*$`, 'i') }).first();
   }
 
   async closeSideMenu(): Promise<void> {
     // The menu closes with a click outside it (Escape does not close it).
-    await this.page.mouse.click(1000, 600);
+    await clickOutsideMenu(this.page);
   }
 
   async openUserMenu(): Promise<void> {
@@ -192,8 +206,8 @@ export class HomePage {
   }
 
   private async settle(): Promise<void> {
-    await this.page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {});
-    await expect(this.activePanel).toBeVisible();
+    await this.page.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
+    await expect(this.activePanel).toBeVisible({ timeout: PAGE_LOAD_TIMEOUT });
   }
 
   async isSelected(s: MiClaroService): Promise<boolean> {
@@ -216,9 +230,7 @@ export class HomePage {
       if (s.msisdn !== this.defaultMsisdn) {
         throw new Error(`Selecting ${s.display} in "Administrar servicios" did not show that service.`);
       }
-      const note = 'D-07: no se puede volver a seleccionar el servicio predeterminado desde "Administrar servicios"; se recargó la página para verlo.';
-      const notes = test.info().annotations;
-      if (!notes.some((a) => a.description === note)) notes.push({ type: 'Defecto', description: note });
+      defect('D-07', 'the default service could not be chosen again in "Administrar servicios"; the page was reloaded to show it.');
       await this.page.reload();
       await this.waitForDashboard();
       await expect(this.lineNumber).toHaveText(s.display);
@@ -230,7 +242,13 @@ export class HomePage {
   async switchService(s: MiClaroService): Promise<void> {
     if (await this.isSelected(s)) return;
     await this.serviceLink(s).click({ timeout: 10_000 });
-    await expect(this.lineNumber, `"Administrar servicios" shows ${s.display} after choosing it`).toHaveText(s.display, { timeout: 15_000 });
+    if (s.msisdn === this.defaultMsisdn) {
+      // Going back to the default service is where D-07 shows: note it so the
+      // failure below is attributed to the defect.
+      const switched = await expect(this.lineNumber).toHaveText(s.display, { timeout: 15_000 }).then(() => true, () => false);
+      if (!switched) defect('D-07');
+    }
+    await expect(this.lineNumber,`"Administrar servicios" shows ${s.display} after choosing it`).toHaveText(s.display, { timeout: 15_000 });
     await this.settle();
   }
 

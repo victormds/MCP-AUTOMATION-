@@ -17,10 +17,12 @@ npx playwright install chromium
 Copy `.env.example` to `.env` and fill it in:
 
 ```env
-BASE_URL=https://usuario.claro.com.do
+BASE_URL=https://usuario.claro.com.do   # login portal (SSO)
+APP_URL=https://miclaro.claro.com.do    # Mi Claro app (optional, this is the default)
 CLARO_USERNAME=your_test_user
 CLARO_PASSWORD=your_test_password
 CLARO_PHONE=8091234567   # line that receives the device-validation SMS
+PAGE_LOAD_TIMEOUT=45000  # optional: longest wait for a page to load, in ms (default 45000)
 ```
 
 `.env` is listed in `.gitignore`. Never commit it, and never put credentials in the source code.
@@ -59,6 +61,7 @@ npx playwright show-report     # open the HTML report
 | `setup`         | `tests/auth.setup.ts`          | Logs in (and does device validation if needed), saves the session |
 | `login`         | `tests/login.spec.ts`          | None: starts on the login page                                   |
 | `authenticated` | `tests/dashboard/*.spec.ts`, `tests/logout.spec.ts` | Saved session; runs after `setup`            |
+| `mocked`        | `tests/mocked/*.spec.ts`       | Saved session; API responses partly mocked; runs after `setup` |
 
 ## Test cases
 
@@ -80,9 +83,36 @@ LOGIN-005 logs in with a session of its own (keeping only the trusted-device id)
 
 104 cases in ten sections, one file each under `tests/dashboard/` (section 10 is the side menu). They only look and navigate: nothing is bought, paid or changed on the account. The services, numbers and balances are read from the app's API at run time, and each case runs on every service it applies to.
 
-See [docs/menu-principal.md](docs/menu-principal.md) for the case list, the expected result of each, the defects found and what is still pending. **These cases have not been run yet**: the backend was partly down when they were written.
+See [docs/menu-principal.md](docs/menu-principal.md) for the case list, the expected result of each, the defects found and what is still pending.
 
-Cases that do not apply to the account's data, or that are blocked, are skipped with the reason in the report (annotations "No aplica", "Bloqueado", "Defecto", "Simulado", "Observación").
+Cases that do not apply to the account's data, or that are blocked, are skipped with the reason in the report (annotations "Not applicable", "Blocked", "Defect", "Simulated", "Observation").
+
+### Simulated scenarios (TC-105 to TC-114)
+
+`tests/mocked/` covers what the test account cannot provide today: a pending or overdue bill, used-up minutes and SMS, Internet available, a service not eligible for Cambiazo, and the plan details that D-02 blocks. Each mock ([fixtures/mocks.ts](fixtures/mocks.ts)) takes the **real** API response and changes only the fields the scenario needs, so the format is always the current one. They check how the page shows the data, not the backend; the real-data cases stay as they are. Each title names the case it stands in for.
+
+TC-112 is a diagnostic: with `packets/summation` answering instead of its real 500 (D-01), D-02, D-07, D-08 and D-09 no longer reproduce. Its notes say which ones, run after run.
+
+```bash
+npx playwright test --project=mocked
+```
+
+### Known defects and results summary
+
+Known defects are listed in [utils/defects.ts](utils/defects.ts). A case that fails every time because of one of them calls `expectedFailure('D-xx')` and is marked as expected to fail, so:
+
+- a run with only known defects is green, and any other failure stands out;
+- when the app fixes the defect, the case fails with "Expected to fail, but passed". Then set `reproducible: false` for that defect (or remove it) and update the docs.
+
+Defects that depend on the account data or on the backend at the time of the run only add a note (`defect('D-xx')`).
+
+Every run writes `reports/summary.md` (ignored by git): totals by result (passed, failed, failing by a known defect, defect no longer reproduces, not applicable, blocked, not run), the defects seen with their cases, and one row per case with its notes and, for failures, the first line of the error.
+
+Long walks through every menu screen (TC-099 to TC-104) record a failing screen and go on with the next one, so a run reports every broken screen and not only the first.
+
+Page loads and clicks wait at most `PAGE_LOAD_TIMEOUT` (45 s by default, set it in `.env` when the backend is slow). It is a maximum, not a fixed pause: a test goes on as soon as the page is ready. The walks through every screen have 5 minutes.
+
+When an authenticated test fails, its screenshot and trace are kept in `test-results/` and shown in the HTML report (`npx playwright show-trace <trace.zip>` opens a trace).
 
 ## Project structure
 
@@ -97,13 +127,23 @@ tests/login.spec.ts                       Login page tests (no session)
 tests/logout.spec.ts                      Logout test (own session)
 tests/dashboard/01-...10-*.spec.ts        Main menu, sections 1 to 10
 tests/dashboard/helpers.ts                Shared checks (per-tab loops, balance consistency)
+tests/mocked/11-simulated-scenarios.spec.ts  Simulated scenarios TC-105 to TC-114
+fixtures/mocks.ts                         API mocks: patch the real response, scenario builders
 utils/auth.ts                             Path of the saved session file
 utils/format.ts                           Number, unit, money and date formats
 utils/services.ts                         Service model built from the API
-utils/results.ts                          "No aplica" / "Bloqueado" / defect annotations
+utils/results.ts                          "Not applicable" / "Blocked" / defect annotations, expected failures
+utils/defects.ts                          Known defects (D-01...) and whether each reproduces every time
+utils/env.ts                              BASE_URL / APP_URL / PAGE_LOAD_TIMEOUT from .env
+reporters/summary-reporter.ts             Writes reports/summary.md after each run
+pages/portal.page.ts                      SSO portal that sometimes appears after login ("Mi Claro" link)
 docs/menu-principal.md                    Main menu cases: status, defects, pending work
-playwright.config.ts                      Projects: setup, login, authenticated
+playwright.config.ts                      Projects: setup, login, authenticated, mocked
 ```
+
+## Language
+
+All code is in English: names, comments, test titles, assertion messages, annotations and the run summary. The only Spanish in the code is the app's own text that the tests click or check (button names, labels, messages, page titles, month names), because Mi Claro is in Spanish and changing it would break the tests. Where a Spanish UI text appears in a message or title, it is quoted, sometimes with an English gloss: `"¡Tu servicio está al día!" (up to date)`.
 
 ## Notes on the application
 
@@ -120,5 +160,6 @@ playwright.config.ts                      Projects: setup, login, authenticated
 - `playwright/.auth/user.json` holds a live session. Do not share it.
 - When a login test fails, a full-page screenshot is attached to the report with the username and password fields **masked**.
 - When a page-level assertion such as `expect(page).toHaveURL()` fails, Playwright saves a text snapshot of the whole page that includes the values typed into fields. Once credentials have been typed, wait with `page.waitForURL()` and assert on locators instead.
-- Traces and videos are turned off because Playwright traces record the values typed into fields, which would expose the password in the report. If you turn traces on for debugging, do it only on your own machine and never share the resulting report.
+- Playwright traces record the values typed into fields, so they are off wherever the password is typed: the `setup` and `login` projects and LOGIN-005. The other authenticated tests keep a trace and a screenshot only when they fail. Those traces hold the session cookies and account data: they stay in `test-results/` and `playwright-report/` (ignored by git); do not share them. Videos are off.
+- `reports/summary.md` shows the account's lines and names in its notes. Share it only with people who may see that account.
 - Reports of the authenticated tests show account data (name, lines, plan). Share them only with people who may see that account.

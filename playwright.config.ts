@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 import path from 'path';
 import { authFile } from './utils/auth';
+import { PAGE_LOAD_TIMEOUT, SSO_URL } from './utils/env'; // also loads .env
 
 dotenv.config({ path: path.resolve(__dirname, '.env'), quiet: true });
 
@@ -14,14 +15,20 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  timeout: 60_000,
+  // Per test. Room for a few page loads of up to PAGE_LOAD_TIMEOUT each.
+  timeout: Math.max(120_000, 3 * PAGE_LOAD_TIMEOUT),
   expect: { timeout: 15_000 },
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [['list'], ['html', { open: 'never' }], ['./reporters/summary-reporter.ts', { outputFile: 'reports/summary.md' }]],
 
   use: {
-    baseURL: process.env.BASE_URL || 'https://usuario.claro.com.do',
+    baseURL: SSO_URL,
     locale: 'es-DO',
     viewport: { width: 1366, height: 900 },
+    // Page loads and clicks wait at most PAGE_LOAD_TIMEOUT (.env, default 30 s)
+    // and go on as soon as the page is ready. Without a limit, a click on an
+    // element that never appears waits until the whole test times out.
+    navigationTimeout: PAGE_LOAD_TIMEOUT,
+    actionTimeout: PAGE_LOAD_TIMEOUT,
     // Failure screenshots are taken in tests/login.spec.ts with the credential
     // fields masked. Traces and videos are off because traces record the values
     // typed into fields, which would expose the password in the report.
@@ -47,12 +54,32 @@ export default defineConfig({
     // Tests that start already logged in, reusing the session saved by setup.
     {
       name: 'authenticated',
-      testIgnore: [/login\.spec\.ts/, /auth\.setup\.ts/],
+      testIgnore: [/login\.spec\.ts/, /auth\.setup\.ts/, /[\\/]mocked[\\/]/],
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1366, height: 900 },
         storageState: authFile,
+        // No credentials are typed in these tests, so on failure they keep a
+        // screenshot and a trace (steps, DOM, network) to see why it failed.
+        // Traces hold the session cookies and account data: they stay in
+        // test-results/ and playwright-report/, both ignored by git.
+        screenshot: 'only-on-failure',
+        trace: 'retain-on-failure',
+      },
+    },
+    // Scenarios the account cannot provide, with the API responses partly
+    // mocked (fixtures/mocks.ts). Logged in like "authenticated".
+    {
+      name: 'mocked',
+      testMatch: /[\\/]mocked[\\/].*\.spec\.ts/,
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1366, height: 900 },
+        storageState: authFile,
+        screenshot: 'only-on-failure',
+        trace: 'retain-on-failure',
       },
     },
   ],

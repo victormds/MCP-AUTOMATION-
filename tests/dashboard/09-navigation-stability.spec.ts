@@ -3,12 +3,12 @@ import { HomePage } from '../../pages/home.page';
 import { LoginPage } from '../../pages/login.page';
 import { label } from '../../utils/services';
 import { authFile } from '../../utils/auth';
-import { defect, notApplicable, observation, simulated } from '../../utils/results';
+import { defect, expectedFailure, notApplicable, observation, simulated } from '../../utils/results';
 
-// Section 9 - Navegación y estabilidad.
+// Section 9 - Navigation and stability.
 
-test.describe('9. Navegación y estabilidad', () => {
-  test('TC-074 - Navegación consecutiva entre Internet, Minutos, SMS y Cambiazo', async ({ home, services }) => {
+test.describe('9. Navigation and stability', () => {
+  test('TC-074 - Moving repeatedly between the Internet, Minutos, SMS and Cambiazo tabs', async ({ home, services }) => {
     const wanted = ['Internet', 'Minutos', 'SMS', 'Cambiazo'];
     // The service with most of these tabs.
     let best = services[0];
@@ -18,8 +18,8 @@ test.describe('9. Navegación y estabilidad', () => {
       const tabs = (await home.usageTabNames()).filter((t) => wanted.includes(t));
       if (tabs.length > bestTabs.length) [best, bestTabs] = [s, tabs];
     }
-    if (bestTabs.length < 2) notApplicable('Ningún servicio tiene al menos dos de estas pestañas.');
-    if (bestTabs.length < wanted.length) observation(`Pestañas disponibles en ${label(best)}: ${bestTabs.join(', ')}.`);
+    if (bestTabs.length < 2) notApplicable('No service has at least two of these tabs.');
+    if (bestTabs.length < wanted.length) observation(`Tabs available on ${label(best)}: ${bestTabs.join(', ')}.`);
 
     await home.selectService(best);
     const content = new Map<string, string>();
@@ -37,8 +37,9 @@ test.describe('9. Navegación y estabilidad', () => {
     await expect(home.lineNumber).toHaveText(best.display);
   });
 
-  test('TC-075 - Cambio rápido entre servicios y pestañas', async ({ page, home, services }) => {
-    if (services.length < 2) notApplicable('La cuenta tiene un solo servicio.');
+  test('TC-075 - Switching quickly between services and tabs', async ({ page, home, services }) => {
+    if (services.length < 2) notApplicable('The account has a single service.');
+    expectedFailure('D-10');
     // Reference: the tabs each service shows when loaded calmly.
     const reference = new Map<string, string[]>();
     for (const s of services) {
@@ -48,12 +49,18 @@ test.describe('9. Navegación y estabilidad', () => {
     // Fast clicks, without waiting for the data.
     const order = [...services, ...[...services].reverse(), ...services];
     for (const s of order) {
-      await home.serviceLink(s).click({ timeout: 10_000 });
+      // The fast switching can end on the error page (D-10): stop clicking then.
+      if (await page.getByText('Ha ocurrido un error.').isVisible()) break;
+      // While switching fast the list re-renders and an item may never be
+      // stable enough to click: skip that click; the checks below decide.
+      const clicked = await home.serviceLink(s).click({ timeout: 10_000 }).then(() => true, () => false);
+      if (!clicked) observation(`${label(s)}: could not be clicked during the fast switching (the service list kept re-rendering).`);
       const firstTab = page.locator('#nav-tab [role="tab"]').last();
       await firstTab.click({ timeout: 5_000 }).catch(() => {});
     }
     const last = order[order.length - 1];
     await page.waitForLoadState('networkidle').catch(() => {});
+    await expect(page.getByText('Ha ocurrido un error.'), 'fast switching does not end on the error page').toHaveCount(0);
     await expect(page).toHaveURL(HomePage.url);
     await expect(home.lineNumber).toHaveText(last.display);
     await expect(home.serviceLink(last)).toHaveClass(/\bactive\b/);
@@ -61,7 +68,7 @@ test.describe('9. Navegación y estabilidad', () => {
     await expect(home.activePanel).toHaveCount(1);
   });
 
-  test('TC-076 - Recarga de la página principal', async ({ page, home, services }) => {
+  test('TC-076 - Reloading the main page', async ({ page, home, services }) => {
     const before = (await home.lineNumber.innerText()).trim();
     await page.reload();
     await home.waitForDashboard();
@@ -71,30 +78,30 @@ test.describe('9. Navegación y estabilidad', () => {
     await expect(home.serviceItems).toHaveCount(services.length);
   });
 
-  test('TC-077 - Acceso al menú principal sin autenticación', async ({ browser }) => {
+  test('TC-077 - Opening the main menu without logging in', async ({ browser }) => {
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const page = await context.newPage();
     try {
       await page.goto(HomePage.address);
       await page.waitForURL(HomePage.loginUrl, { timeout: 30_000 });
       await expect(new LoginPage(page).heading).toBeVisible();
-      await expect(page.locator('h4.card-title')).toHaveCount(0);
+      await expect(new HomePage(page).lineNumber).toHaveCount(0);
     } finally {
       await context.close();
     }
   });
 
-  test('TC-078 - Comportamiento ante una sesión expirada', async ({ page, home, services }) => {
+  test('TC-078 - Behaviour with an expired session', async ({ page, home, services }) => {
     await expect(home.lineNumber).toBeVisible();
-    await test.step('Sin cookies de sesión, al recargar vuelve al login', async () => {
+    await test.step('Without session cookies, reloading goes back to login', async () => {
       await page.context().clearCookies();
       // The redirect to login aborts the reload navigation, so poll the URL.
       await page.reload().catch(() => {});
       await expect.poll(() => page.url(), { timeout: 30_000 }).toMatch(HomePage.loginUrl);
       await expect(new LoginPage(page).heading).toBeVisible();
     });
-    await test.step('Si la API responde 401 durante el uso, vuelve al login', async () => {
-      simulated('Respuestas 401 de /services/ para simular el token vencido.');
+    await test.step('If the API answers 401 while in use, the app goes back to login', async () => {
+      simulated('401 responses from /services/ to simulate an expired token.');
       const context = await page.context().browser()!.newContext({ storageState: authFile });
       const p = await context.newPage();
       try {
@@ -109,8 +116,8 @@ test.describe('9. Navegación y estabilidad', () => {
     });
   });
 
-  test('TC-079 - Comportamiento ante errores de consulta de consumos', async ({ page }) => {
-    simulated('Respuestas 500 de las consultas de consumo (/consumption/internet y /consumption/voice).');
+  test('TC-079 - Behaviour when the usage requests fail', async ({ page }) => {
+    simulated('500 responses from the usage requests (/consumption/internet and /consumption/voice).');
     const pattern = /\/services\/mcp(internet|voice)\/api\/consumption\//;
     await page.route(pattern, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
     await page.goto(HomePage.address);
@@ -118,7 +125,7 @@ test.describe('9. Navegación y estabilidad', () => {
     await page.waitForURL(/#\/internal-server-error/, { timeout: 30_000 });
     await expect(page.getByText('Ha ocurrido un error.')).toBeVisible();
     await expect(page.getByText(/Error 500\. En estos momentos no es posible acceder al servicio/)).toBeVisible();
-    observation('Un error en la consulta de consumos reemplaza todo el menú principal por la página de error.');
+    observation('An error in the usage requests replaces the whole main menu with the error page.');
 
     // When the service works again, "Volver al inicio" brings the user back.
     await page.unroute(pattern);
@@ -128,9 +135,9 @@ test.describe('9. Navegación y estabilidad', () => {
     await expect(page).toHaveURL(HomePage.url);
   });
 
-  test('TC-080 - Comportamiento ante errores de consulta de facturación', async ({ page }) => {
-    simulated('Respuestas 500 de la consulta de facturación (/mcpbilling/api/info).');
-    defect('D-05', 'Si la consulta de facturación falla, la sección Factura muestra «¡Tu servicio está al día!» aunque no se sabe si hay deuda.');
+  test('TC-080 - Behaviour when the billing request fails', async ({ page }) => {
+    simulated('500 responses from the billing request (/mcpbilling/api/info).');
+    expectedFailure('D-05');
     let failed = 0;
     await page.route(/\/services\/mcpbilling\/api\/info\//, (r) => {
       failed++;
@@ -144,8 +151,8 @@ test.describe('9. Navegación y estabilidad', () => {
     await expect(home.upToDateMessage, 'without billing data the page must not claim the service is up to date').toHaveCount(0);
   });
 
-  test('TC-081 - Menú para un usuario sin servicios asociados', async ({ page }) => {
-    simulated('La consulta de servicios (subscription/grouped) devuelve una lista vacía; no hay una cuenta real sin servicios.');
+  test('TC-081 - Menu for a user without services', async ({ page }) => {
+    simulated('The services request (subscription/grouped) returns an empty list; there is no real account without services.');
     await page.route(/\/customer\/subscription\/grouped/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
     await page.goto(HomePage.address);
     await expect(page.getByRole('heading', { name: 'Sin servicios', level: 2 })).toBeVisible({ timeout: 30_000 });
@@ -157,7 +164,8 @@ test.describe('9. Navegación y estabilidad', () => {
     await expect(home.lineNumber).toHaveCount(0);
   });
 
-  test('TC-082 - Sin errores críticos en la consola durante la navegación', async ({ home, services, api, consoleLog }) => {
+  test('TC-082 - No critical console errors while navigating', async ({ home, services, api, consoleLog }) => {
+    expectedFailure('D-01');
     for (const s of services) {
       await home.selectService(s);
       for (const tab of await home.usageTabNames()) await home.openUsageTab(tab);
@@ -166,9 +174,9 @@ test.describe('9. Navegación y estabilidad', () => {
     await home.topTab('Mis servicios').click();
     await home.waitForDashboard();
 
-    const serverErrors = [...new Set(api.calls.filter((c) => /^5\d\d /.test(c)).map((c) => c.replace(/\d{10}/, '<número>')))];
+    const serverErrors = [...new Set(api.calls.filter((c) => /^5\d\d /.test(c)).map((c) => c.replace(/\d{10}/, '<number>')))];
     if (serverErrors.length) {
-      defect('D-01', `La API responde con error 5xx: ${serverErrors.join('; ')}`);
+      defect('D-01', `the API answers with 5xx errors: ${serverErrors.join('; ')}`);
     }
     const critical = criticalErrors(consoleLog);
     expect.soft(serverErrors, 'no API call fails with 5xx').toEqual([]);

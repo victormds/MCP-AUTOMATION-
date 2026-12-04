@@ -1,14 +1,14 @@
 import { test, expect, calledFor } from '../../fixtures/mi-claro';
 import { label, type MiClaroService } from '../../utils/services';
 import { PHONE_FORMAT, parseDayMonth } from '../../utils/format';
-import { blocked, defect, notApplicable, observation } from '../../utils/results';
+import { blocked, defect, expectedFailure, notApplicable, observation } from '../../utils/results';
 
-// Section 3 - Información del servicio. Every check runs for every service of the account.
+// Section 3 - Service information. Every check runs for every service of the account.
 
 const withPlanDetails = (services: MiClaroService[]) => services.filter((s) => s.kind !== 'prepaid');
 
-test.describe('3. Información del servicio', () => {
-  test('TC-019 - Se visualiza el número telefónico', async ({ home, services }) => {
+test.describe('3. Service information', () => {
+  test('TC-019 - The phone number is shown', async ({ home, services }) => {
     for (const s of services) {
       await test.step(label(s), async () => {
         await home.selectService(s);
@@ -19,7 +19,7 @@ test.describe('3. Información del servicio', () => {
     }
   });
 
-  test('TC-020 - Se visualiza el estado del servicio', async ({ home, services }) => {
+  test('TC-020 - The service status is shown', async ({ home, services }) => {
     for (const s of services) {
       await test.step(label(s), async () => {
         await home.selectService(s);
@@ -30,7 +30,7 @@ test.describe('3. Información del servicio', () => {
     }
   });
 
-  test('TC-021 - Se visualiza el nombre del plan contratado', async ({ home, services }) => {
+  test('TC-021 - The name of the plan is shown', async ({ home, services }) => {
     for (const s of services) {
       await test.step(label(s), async () => {
         await home.selectService(s);
@@ -40,10 +40,10 @@ test.describe('3. Información del servicio', () => {
     }
   });
 
-  test('TC-022 - La funcionalidad Ver detalles del plan abre el detalle', async ({ home, services }) => {
+  test('TC-022 - "Ver detalles del plan" opens the plan details', async ({ home, services }) => {
     const list = withPlanDetails(services);
-    if (!list.length) notApplicable('Ningún servicio tiene "Ver detalles del plan" (no se muestra en Prepago).');
-    defect('D-02', '"Ver detalles del plan" no abre el detalle cuando la página ya terminó de cargar (TypeError en getPackageSummationOffers, ver D-01).');
+    if (!list.length) notApplicable('No service has "Ver detalles del plan" (prepaid services do not show it).');
+    expectedFailure('D-02');
     for (const s of list) {
       await test.step(label(s), async () => {
         await home.selectService(s);
@@ -60,17 +60,17 @@ test.describe('3. Información del servicio', () => {
     }
   });
 
-  test('TC-023 - Información presentada en los detalles del plan', async ({ home, services }) => {
+  test('TC-023 - Information shown in the plan details', async ({ home, services }) => {
     const list = withPlanDetails(services);
-    if (!list.length) notApplicable('Ningún servicio tiene "Ver detalles del plan".');
+    if (!list.length) notApplicable('No service has "Ver detalles del plan".');
     for (const s of list) {
       await test.step(label(s), async () => {
         await home.selectService(s);
-        if (!(await home.openPlanDetails())) blocked('El detalle del plan no abre (defecto D-02).');
+        if (!(await home.openPlanDetails())) blocked('The plan details do not open (defect D-02).');
         await expect(home.planModalTitle).toBeVisible();
         await expect(home.planModalPlanName, 'the modal names the plan of the selected service').toHaveText(s.planName);
         const count = await home.planModalItems.count();
-        if (s.kind === 'multiplan') defect('D-06', 'El detalle del plan Multiplan se abre sin contenido.');
+        if (s.kind === 'multiplan') defect('D-06');
         expect.soft(count, `plan details of ${label(s)} list the plan features`).toBeGreaterThan(0);
         for (const text of await home.planModalItems.allInnerTexts()) {
           expect.soft(text.trim(), 'no empty feature line').not.toBe('');
@@ -80,7 +80,7 @@ test.describe('3. Información del servicio', () => {
     }
   });
 
-  test('TC-024 - Visualización y formato de la fecha de corte', async ({ home, services, api }) => {
+  test('TC-024 - The cut-off date is shown with the right format', async ({ home, services, api }) => {
     let checked = 0;
     for (const s of services) {
       await test.step(label(s), async () => {
@@ -89,7 +89,7 @@ test.describe('3. Información del servicio', () => {
         const labelText = (await home.dateLabel.innerText()).trim();
         const value = (await home.dateValue.innerText()).trim();
         const parsed = parseDayMonth(value);
-        expect(parsed, `"${labelText}" "${value}" has the format "<día> de <mes>"`).not.toBeNull();
+        expect(parsed, `"${labelText}" "${value}" has the format "<day> de <month>"`).not.toBeNull();
         checked++;
         if (labelText.startsWith('Fecha de corte')) {
           const cutoff = String(api.billing.get(s.msisdn)?.cutoffDate ?? '');
@@ -97,24 +97,24 @@ test.describe('3. Información del servicio', () => {
           if (iso) {
             expect(parsed, `cut-off date matches the billing API (${cutoff})`).toEqual({ day: Number(iso[3]), month: Number(iso[2]) });
           } else {
-            observation(`${label(s)}: la API no devolvió cutoffDate en formato ISO; no se comparó.`);
+            observation(`${label(s)}: the API did not return cutoffDate in ISO format; not compared.`);
           }
           const month = value.split(' de ')[1];
           if (month && month !== month.toLowerCase()) {
-            observation(`${label(s)}: el mes aparece con mayúscula ("${value}"); en el detalle de SMS aparece en minúscula.`);
+            observation(`${label(s)}: the month is capitalized ("${value}"); the SMS details show it in lower case.`);
           }
         }
       });
     }
-    if (!checked) notApplicable('Ningún servicio muestra fecha de corte.');
+    if (!checked) notApplicable('No service shows a cut-off date.');
   });
 
-  test('TC-025 - Regreso al menú principal desde los detalles del plan', async ({ page, home, services }) => {
+  test('TC-025 - Going back to the main menu from the plan details', async ({ page, home, services }) => {
     const s = withPlanDetails(services)[0];
-    if (!s) notApplicable('Ningún servicio tiene "Ver detalles del plan".');
+    if (!s) notApplicable('No service has "Ver detalles del plan".');
     await home.selectService(s);
     const urlBefore = page.url();
-    if (!(await home.openPlanDetails())) blocked('El detalle del plan no abre (defecto D-02).');
+    if (!(await home.openPlanDetails())) blocked('The plan details do not open (defect D-02).');
     await home.planModalClose.click();
     await expect(home.planModalOpen).toHaveCount(0);
     await expect(home.planModalTitle).toBeHidden();
@@ -125,7 +125,7 @@ test.describe('3. Información del servicio', () => {
     await expect(home.lineNumber).toHaveText(s.display);
   });
 
-  test('TC-026 - La información general corresponde al servicio seleccionado', async ({ home, services, api }) => {
+  test('TC-026 - The general information belongs to the selected service', async ({ home, services, api }) => {
     for (const s of services) {
       await test.step(label(s), async () => {
         await home.selectService(s);

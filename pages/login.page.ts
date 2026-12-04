@@ -1,16 +1,20 @@
 import { type Locator, type Page } from '@playwright/test';
+import { APP_URL } from '../utils/env';
 
 /**
- * Login page of the Claro single sign-on portal (usuario.claro.com.do).
+ * Login page of the Claro single sign-on portal (BASE_URL, usuario.claro.com.do).
  *
  * Locators were taken from the real DOM. The visible <label> elements are not
  * linked to the inputs (no for/id), so getByLabel() does not work here; the
  * accessible name of each textbox comes from its placeholder.
  */
 export class LoginPage {
-  /** SSO login route for the Mi Claro client; it redirects to Mi Claro after authentication. */
+  /**
+   * SSO login route for the Mi Claro client; it redirects to Mi Claro (APP_URL)
+   * after authentication. The clientId belongs to this environment.
+   */
   static readonly path =
-    '/login?clientId=72cbcbbf-d394-4df8-aa86-d3c1922cb59d&redirectUri=https:%2F%2Fmiclaro.claro.com.do%2F#/Pagina-Inicio';
+    `/login?clientId=72cbcbbf-d394-4df8-aa86-d3c1922cb59d&redirectUri=${APP_URL.replace(/\//g, '%2F')}#/Pagina-Inicio`;
 
   readonly page: Page;
   readonly logo: Locator;

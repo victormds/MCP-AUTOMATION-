@@ -2,10 +2,10 @@ import { test, expect, calledFor } from '../../fixtures/mi-claro';
 import type { HomePage } from '../../pages/home.page';
 import { label, type MiClaroService } from '../../utils/services';
 import { DATA_UNITS, DECIMAL_FORMAT, toKB } from '../../utils/format';
-import { blocked, defect, notApplicable, observation } from '../../utils/results';
+import { blocked, expectedFailure, notApplicable, observation } from '../../utils/results';
 import { expectTabFollowsService, forEachServiceWithTab, readSummary, type Summary } from './helpers';
 
-// Section 4 - Consulta de Internet. Only services whose Internet tab shows
+// Section 4 - Internet usage. Only services whose Internet tab shows
 // Total / Consumido / Disponible are checked for balances; the others
 // (prepaid without a package, fixed internet in Multiplan) are reported.
 
@@ -19,8 +19,8 @@ async function servicesWithInternetUsage(home: HomePage, services: MiClaroServic
   return found;
 }
 
-test.describe('4. Consulta de Internet', () => {
-  test('TC-027 - La pestaña Internet está seleccionada inicialmente, cuando aplica', async ({ home, services }) => {
+test.describe('4. Internet usage', () => {
+  test('TC-027 - The Internet tab is selected first, when it applies', async ({ home, services }) => {
     let applies = 0;
     for (const s of services) {
       await test.step(label(s), async () => {
@@ -32,21 +32,21 @@ test.describe('4. Consulta de Internet', () => {
           applies++;
           await expect(home.usageTab('Internet')).toHaveClass(/\bactive\b/);
         } else if (tabs.includes('Internet')) {
-          observation(`${label(s)}: la primera pestaña es "${tabs[0]}", no Internet.`);
+          observation(`${label(s)}: the first tab is "${tabs[0]}", not Internet.`);
         }
       });
     }
-    if (!applies) notApplicable('Ningún servicio tiene Internet como primera pestaña.');
+    if (!applies) notApplicable('No service has Internet as its first tab.');
   });
 
   for (const [id, field, name] of [
-    ['TC-028', 'total', 'Internet total contratado'],
-    ['TC-029', 'consumido', 'Internet consumido'],
-    ['TC-030', 'disponible', 'Internet disponible'],
+    ['TC-028', 'total', 'total Internet of the plan'],
+    ['TC-029', 'used', 'Internet used'],
+    ['TC-030', 'available', 'Internet available'],
   ] as const) {
-    test(`${id} - Se visualiza el ${name}`, async ({ home, services }) => {
+    test(`${id} - The ${name} is shown`, async ({ home, services }) => {
       const found = await servicesWithInternetUsage(home, services);
-      if (!found.length) notApplicable('Ningún servicio muestra consumo de Internet.');
+      if (!found.length) notApplicable('No service shows Internet usage.');
       for (const { s, summary } of found) {
         const q = summary[field];
         expect(Number.isFinite(q.value), `${label(s)}: ${name} is a number`).toBe(true);
@@ -55,58 +55,58 @@ test.describe('4. Consulta de Internet', () => {
     });
   }
 
-  test('TC-031 - Consistencia entre Internet contratado, consumido y disponible', async ({ home, services }) => {
+  test('TC-031 - Total, used and available Internet are consistent', async ({ home, services }) => {
     const found = await servicesWithInternetUsage(home, services);
-    if (!found.length) notApplicable('Ningún servicio muestra consumo de Internet.');
+    if (!found.length) notApplicable('No service shows Internet usage.');
     for (const { s, summary } of found) {
       const total = toKB(summary.total);
-      const used = toKB(summary.consumido);
-      const free = toKB(summary.disponible);
+      const used = toKB(summary.used);
+      const free = toKB(summary.available);
       // Figures are rounded to 2 decimals of their unit.
-      const tolerance = 0.01 * toKB({ ...summary.total, value: 1 }) + 0.01 * toKB({ ...summary.consumido, value: 1 });
+      const tolerance = 0.01 * toKB({ ...summary.total, value: 1 }) + 0.01 * toKB({ ...summary.used, value: 1 });
       expect.soft(used, `${label(s)}: Consumido <= Total`).toBeLessThanOrEqual(total + tolerance);
       expect.soft(free, `${label(s)}: Disponible >= 0`).toBeGreaterThanOrEqual(0);
       expect.soft(Math.abs(total - used - free), `${label(s)}: Total - Consumido = Disponible`).toBeLessThanOrEqual(tolerance);
     }
   });
 
-  test('TC-032 - Unidades de medida KB, MB y GB', async ({ home, services }) => {
+  test('TC-032 - Units are KB, MB and GB', async ({ home, services }) => {
     const found = await servicesWithInternetUsage(home, services);
-    if (!found.length) notApplicable('Ningún servicio muestra consumo de Internet.');
+    if (!found.length) notApplicable('No service shows Internet usage.');
     for (const { s, summary } of found) {
-      for (const q of [summary.total, summary.consumido, summary.disponible]) {
+      for (const q of [summary.total, summary.used, summary.available]) {
         expect.soft(DATA_UNITS as readonly string[], `${label(s)}: unit of ${q.raw}`).toContain(q.unit);
       }
     }
   });
 
-  test('TC-033 - Formato decimal de los balances', async ({ home, services }) => {
+  test('TC-033 - Balances have two decimals', async ({ home, services }) => {
     const found = await servicesWithInternetUsage(home, services);
-    if (!found.length) notApplicable('Ningún servicio muestra consumo de Internet.');
+    if (!found.length) notApplicable('No service shows Internet usage.');
     for (const { s, summary } of found) {
-      for (const q of [summary.total, summary.consumido, summary.disponible]) {
+      for (const q of [summary.total, summary.used, summary.available]) {
         expect.soft(q.raw, `${label(s)}: "${q.raw}" has two decimals`).toMatch(DECIMAL_FORMAT);
       }
     }
   });
 
-  test('TC-034 - Balance cuando el Internet está agotado', async ({ home, services }) => {
-    const found = (await servicesWithInternetUsage(home, services)).filter((f) => f.summary.disponible.value === 0);
-    if (!found.length) notApplicable('Ningún servicio tiene el Internet agotado en este momento.');
+  test('TC-034 - Balance when the Internet is used up', async ({ home, services }) => {
+    const found = (await servicesWithInternetUsage(home, services)).filter((f) => f.summary.available.value === 0);
+    if (!found.length) notApplicable('No service has its Internet used up right now.');
     for (const { s, summary } of found) {
       await home.selectService(s);
       await home.openUsageTab('Internet');
-      expect(summary.disponible.raw).toMatch(/^0(\.0+)?$/);
-      expect(toKB(summary.consumido), `${label(s)}: everything was used`).toBeGreaterThan(0);
+      expect(summary.available.raw).toMatch(/^0(\.0+)?$/);
+      expect(toKB(summary.used), `${label(s)}: everything was used`).toBeGreaterThan(0);
       await expect(home.activePanel.getByText('Disponible', { exact: true })).toBeVisible();
     }
   });
 
-  test('TC-035 - Balance cuando existe Internet disponible', async ({ home, services }) => {
-    const found = (await servicesWithInternetUsage(home, services)).filter((f) => f.summary.disponible.value > 0);
-    if (!found.length) notApplicable('Ningún servicio tiene Internet disponible en este momento.');
+  test('TC-035 - Balance when there is Internet available', async ({ home, services }) => {
+    const found = (await servicesWithInternetUsage(home, services)).filter((f) => f.summary.available.value > 0);
+    if (!found.length) notApplicable('No service has Internet available right now.');
     for (const { s, summary } of found) {
-      expect(toKB(summary.disponible), `${label(s)}: Disponible > 0`).toBeGreaterThan(0);
+      expect(toKB(summary.available), `${label(s)}: Disponible > 0`).toBeGreaterThan(0);
       await home.selectService(s);
       await home.openUsageTab('Internet');
       const free = home.activePanel.locator('.grid-info-container .grid-item').filter({ hasText: 'Disponible' }).locator('h4');
@@ -114,9 +114,9 @@ test.describe('4. Consulta de Internet', () => {
     }
   });
 
-  test('TC-036 - Indicador visual de Internet agotado', async ({ home, services }) => {
-    const found = (await servicesWithInternetUsage(home, services)).filter((f) => f.summary.disponible.value === 0);
-    if (!found.length) notApplicable('Ningún servicio tiene el Internet agotado en este momento.');
+  test('TC-036 - Visual indicator of used-up Internet', async ({ home, services }) => {
+    const found = (await servicesWithInternetUsage(home, services)).filter((f) => f.summary.available.value === 0);
+    if (!found.length) notApplicable('No service has its Internet used up right now.');
     for (const { s } of found) {
       await home.selectService(s);
       await home.openUsageTab('Internet');
@@ -128,7 +128,7 @@ test.describe('4. Consulta de Internet', () => {
     }
   });
 
-  test('TC-037 - Disponibilidad del botón Comprar Internet', async ({ home, services }) => {
+  test('TC-037 - The "Comprar Internet" button is available', async ({ home, services }) => {
     let enabled = 0;
     await forEachServiceWithTab(home, services, 'Internet', async (s) => {
       if (await home.buyInternetLink.isVisible()) {
@@ -136,22 +136,22 @@ test.describe('4. Consulta de Internet', () => {
         enabled++;
       } else if (await home.noInternetPackage.isVisible()) {
         const disabled = await home.buyInternetNoPackageButton.getAttribute('aria-disabled');
-        observation(`${label(s)}: sin paquete de Internet; el botón "Comprar internet" tiene aria-disabled="${disabled}".`);
+        observation(`${label(s)}: no Internet package; the "Comprar internet" button has aria-disabled="${disabled}".`);
       } else {
-        observation(`${label(s)}: la pestaña Internet no ofrece "Comprar Internet" (${(await home.panelText()).slice(0, 80)}).`);
+        observation(`${label(s)}: the Internet tab does not offer "Comprar Internet" (${(await home.panelText()).slice(0, 80)}).`);
       }
     });
-    if (!enabled) notApplicable('Ningún servicio ofrece "Comprar Internet" habilitado.');
+    if (!enabled) notApplicable('No service offers an enabled "Comprar Internet".');
     await home.sideMenuButton.click();
     await expect(home.sideMenuLink('Comprar Internet'), 'the side menu also offers "Comprar Internet"').toBeInViewport();
   });
 
-  test('TC-038 - Apertura del flujo Comprar Internet sin completar la compra', async ({ page, home, services }) => {
+  test('TC-038 - Opening the "Comprar Internet" flow without buying', async ({ page, home, services }) => {
     let target: MiClaroService | undefined;
     await forEachServiceWithTab(home, services, 'Internet', async (s) => {
       if (!target && (await home.buyInternetLink.isVisible())) target = s;
     });
-    if (!target) notApplicable('Ningún servicio ofrece "Comprar Internet".');
+    if (!target) notApplicable('No service offers "Comprar Internet".');
     await home.selectService(target);
     await home.openUsageTab('Internet');
     await home.buyInternetLink.click();
@@ -169,10 +169,10 @@ test.describe('4. Consulta de Internet', () => {
     await expect(page).toHaveURL(/#\/Pagina-Inicio/);
   });
 
-  test('TC-039 - Expansión de la opción Ver más', async ({ home, services }) => {
+  test('TC-039 - "Ver más" expands', async ({ home, services }) => {
     const found = await servicesWithInternetUsage(home, services);
-    if (!found.length) notApplicable('Ningún servicio muestra consumo de Internet con "Ver más".');
-    defect('D-03', 'En Internet, "Ver más" no expande nada: su contenedor está vacío y el botón no tiene destino.');
+    if (!found.length) notApplicable('No service shows Internet usage with "Ver más".');
+    expectedFailure('D-03');
     for (const { s } of found) {
       await home.selectService(s);
       await home.openUsageTab('Internet');
@@ -183,10 +183,10 @@ test.describe('4. Consulta de Internet', () => {
     }
   });
 
-  test('TC-040 - Información adicional presentada en Ver más', async ({ home, services }) => {
+  test('TC-040 - Additional information shown in "Ver más"', async ({ home, services }) => {
     const found = await servicesWithInternetUsage(home, services);
-    if (!found.length) notApplicable('Ningún servicio muestra consumo de Internet con "Ver más".');
-    defect('D-03', 'En Internet, "Ver más" no tiene información adicional.');
+    if (!found.length) notApplicable('No service shows Internet usage with "Ver más".');
+    expectedFailure('D-03');
     for (const { s } of found) {
       await home.selectService(s);
       await home.openUsageTab('Internet');
@@ -196,23 +196,23 @@ test.describe('4. Consulta de Internet', () => {
     }
   });
 
-  test('TC-041 - Se puede contraer la información adicional', async ({ home, services }) => {
+  test('TC-041 - The additional information can be collapsed', async ({ home, services }) => {
     const found = await servicesWithInternetUsage(home, services);
-    if (!found.length) notApplicable('Ningún servicio muestra consumo de Internet con "Ver más".');
+    if (!found.length) notApplicable('No service shows Internet usage with "Ver más".');
     const { s } = found[0];
     await home.selectService(s);
     await home.openUsageTab('Internet');
     await home.moreButton.click();
     const expanded = await home.moreContent.evaluate((e) => e.classList.contains('show'));
-    if (!expanded) blocked('"Ver más" de Internet no expande (defecto D-03), así que no hay nada que contraer.');
+    if (!expanded) blocked('"Ver más" in Internet does not expand (defect D-03), so there is nothing to collapse.');
     await home.moreButton.click();
     await expect(home.moreContent).not.toHaveClass(/\bshow\b/);
     await expect(home.moreButton).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('TC-042 - Los consumos de Internet se actualizan al cambiar de servicio', async ({ home, services, api }) => {
+  test('TC-042 - Internet usage updates when switching service', async ({ home, services, api }) => {
     const seen = await expectTabFollowsService(home, services, 'Internet');
-    if (seen.size < 2) notApplicable('Menos de dos servicios tienen la pestaña Internet.');
+    if (seen.size < 2) notApplicable('Fewer than two services have the Internet tab.');
     expect(new Set(seen.values()).size, 'each service shows its own Internet information').toBe(seen.size);
     for (const msisdn of seen.keys()) {
       const s = services.find((x) => x.msisdn === msisdn)!;

@@ -30,7 +30,7 @@ test.describe('Login - Mi Claro', () => {
   });
 
   test('LOGIN-001 - Login page loads correctly', async ({ page }) => {
-    await expect(page).toHaveURL(/usuario\.claro\.com\.do\/login/);
+    await expect(page).toHaveURL(HomePage.loginUrl);
     await expect(page).toHaveTitle('Portal Único Claro');
     await expect(loginPage.logo).toBeVisible();
     await expect(loginPage.heading).toBeVisible();
@@ -85,7 +85,7 @@ test.describe('Login - Mi Claro', () => {
       await loginPage.loginButton.click();
 
       await expect(loginPage.heading).toBeVisible();
-      await expect(page).toHaveURL(/usuario\.claro\.com\.do\/login/);
+      await expect(page).toHaveURL(HomePage.loginUrl);
       await expect(loginPage.usernameInput).toBeEmpty();
       await expect(loginPage.passwordInput).toBeEmpty();
       expect(loginRequests, 'no POST request should be sent with empty fields').toHaveLength(0);
@@ -100,7 +100,7 @@ test.describe('Login - Mi Claro', () => {
 
       await expect(loginPage.usernameInput).toHaveClass(/\bwrong-value\b/);
       await expect(loginPage.passwordInput).toHaveClass(/\bwrong-value\b/);
-      await expect(page).toHaveURL(/usuario\.claro\.com\.do\/login/);
+      await expect(page).toHaveURL(HomePage.loginUrl);
     });
   });
 });

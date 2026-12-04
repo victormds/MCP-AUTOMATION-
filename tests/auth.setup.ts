@@ -25,7 +25,7 @@ setup('Log in and save the authenticated session', async ({ page }) => {
   if (fs.existsSync(authFile)) {
     await page.goto(HomePage.address);
     const stillLoggedIn = await page
-      .waitForURL(/usuario\.claro\.com\.do\/login/, { timeout: 10_000 })
+      .waitForURL(HomePage.loginUrl, { timeout: 10_000 })
       .then(() => false, () => HomePage.url.test(page.url()));
     if (stillLoggedIn) {
       await page.context().storageState({ path: authFile });

@@ -1,6 +1,7 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 import { HomePage } from '../pages/home.page';
 import { toService, type MiClaroService, type ServiceKind } from '../utils/services';
+import { PAGE_LOAD_TIMEOUT } from '../utils/env';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -63,15 +64,7 @@ export const test = base.extend<Fixtures>({
   ],
 
   services: async ({ page }, use) => {
-    const grouped = page.waitForResponse(
-      (r) => r.url().includes('/customer/subscription/grouped') && r.request().method() === 'GET',
-      { timeout: 30_000 },
-    );
-    await page.goto(HomePage.address);
-    const response = await grouped;
-    expect(response.ok(), 'the services API (subscription/grouped) answers').toBe(true);
-    const raw = await response.json();
-    await use((Array.isArray(raw) ? raw : []).map(toService));
+    await use(await openHomeAndReadServices(page));
   },
 
   home: async ({ page, services }, use) => {
@@ -84,6 +77,30 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
+/** Opens the home page and returns the services of the account, read from subscription/grouped. */
+export async function openHomeAndReadServices(page: Page): Promise<MiClaroService[]> {
+  const grouped = page.waitForResponse(
+    (r) => r.url().includes('/customer/subscription/grouped') && r.request().method() === 'GET',
+    { timeout: PAGE_LOAD_TIMEOUT },
+  );
+  await page.goto(HomePage.address);
+  const response = await grouped;
+  expect(response.ok(), 'the services API (subscription/grouped) answers').toBe(true);
+  const raw = await response.json();
+  return (Array.isArray(raw) ? raw : []).map(toService);
+}
+
+/**
+ * Opens the home page and waits for the dashboard. For tests that must
+ * register API mocks first (the home fixture loads the page before the test).
+ */
+export async function openHome(page: Page): Promise<{ home: HomePage; services: MiClaroService[] }> {
+  const services = await openHomeAndReadServices(page);
+  const home = new HomePage(page);
+  await home.waitForDashboard();
+  return { home, services };
+}
+
 /** First service of the given kind, or undefined. */
 export function serviceOfKind(services: MiClaroService[], kind: ServiceKind): MiClaroService | undefined {
   return services.find((s) => s.kind === kind);
@@ -93,6 +110,9 @@ export function serviceOfKind(services: MiClaroService[], kind: ServiceKind): Mi
 export function calledFor(api: ApiData, endpoint: string, msisdn: string): boolean {
   return api.calls.some((c) => c.includes(endpoint) && c.includes(msisdn));
 }
+
+/** Console error of defect D-09 (blank page when going back to "Mis servicios"). */
+export const D09_ERROR = /TypeError: Cannot convert undefined or null to object/;
 
 /** Console errors that point to a broken page: exceptions, not network noise or warnings. */
 export function criticalErrors(log: ConsoleLog): string[] {

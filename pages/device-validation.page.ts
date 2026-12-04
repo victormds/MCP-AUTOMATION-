@@ -1,12 +1,13 @@
 import { type Locator, type Page } from '@playwright/test';
+import { APP_URL, escapeRegExp } from '../utils/env';
 
 /**
- * "Validación de dispositivo" page (miclaro.claro.com.do/#/Validacion-Dispositivo).
+ * Device validation page ("Validación de dispositivo", APP_URL/#/Validacion-Dispositivo).
  *
  * Mi Claro shows it after login on a browser it does not trust yet. It has
  * three steps:
- *   1. "Validación de servicio": choose the service type (Móvil / Multiplan).
- *   2. "Validación de identidad": choose the line that receives an SMS code.
+ *   1. Service validation: choose the service type ("Móvil" / "Multiplan").
+ *   2. Identity validation: choose the line that receives an SMS code.
  *      Numbers are shown masked, e.g. 8099131515 -> "(**9) 913-1***".
  *   3. Type the SMS code. A person has to do this step: the tests never read
  *      or bypass the code.
@@ -14,7 +15,7 @@ import { type Locator, type Page } from '@playwright/test';
  * The radio buttons have no accessible name, so options are clicked by their text.
  */
 export class DeviceValidationPage {
-  static readonly url = /^https:\/\/miclaro\.claro\.com\.do\/.*#\/Validacion-Dispositivo/;
+  static readonly url = new RegExp(`^${escapeRegExp(APP_URL)}.*#/Validacion-Dispositivo`);
 
   readonly page: Page;
   readonly serviceTypeText: Locator;

@@ -1,0 +1,64 @@
+/**
+ * Known defects of Mi Claro Web found by this suite. They are defects of the
+ * application, not of the tests: only the Mi Claro team can fix them.
+ *
+ * reproducible: the defect shows every time the case runs. Cases linked with
+ * expectedFailure() are then marked as expected to fail, so the run stays
+ * green while the defect is there, a new failure stands out, and the case is
+ * reported as "no longer reproduces" once the app is fixed. When that happens,
+ * set reproducible to false (or remove the defect) and update the docs.
+ *
+ * Defects that depend on the account data or on the backend at the time of
+ * the run (reproducible: false) are only noted next to the result.
+ *
+ * Quoted text is the app's own (Spanish) UI text.
+ */
+export interface KnownDefect {
+  summary: string;
+  reproducible: boolean;
+}
+
+export const DEFECTS = {
+  'D-01': {
+    summary: 'packets/summation answers 500 and the app throws a TypeError (getPackageSummationOffers).',
+    reproducible: true,
+  },
+  'D-02': {
+    summary: '"Ver detalles del plan" does not open the plan details once the page has finished loading (TypeError of D-01).',
+    reproducible: true,
+  },
+  'D-03': {
+    summary: 'In the Internet tab, "Ver más" expands nothing: its container is empty and the button has no target.',
+    reproducible: true,
+  },
+  'D-04': {
+    summary: 'The SMS details show two "Rollover de meses anteriores" blocks with different values.',
+    reproducible: true,
+  },
+  'D-05': {
+    summary: 'When the billing request fails, the "Factura" section shows "¡Tu servicio está al día!" (service up to date).',
+    reproducible: true,
+  },
+  'D-06': {
+    summary: 'The Multiplan plan details open empty.',
+    reproducible: false,
+  },
+  'D-07': {
+    summary: 'After choosing another service, choosing the default service again does nothing (TypeError of D-01).',
+    reproducible: true,
+  },
+  'D-08': {
+    summary: 'Once the page has loaded, "Consultas" in the side menu does not open its submenu (TypeError of D-01).',
+    reproducible: true,
+  },
+  'D-09': {
+    summary: 'Going back to "Mis servicios" from another section (top tab, side menu or the back button of a flow) leaves a blank page (TypeError: Cannot convert undefined or null to object, plus the TypeError of D-01).',
+    reproducible: true,
+  },
+  'D-10': {
+    summary: 'Switching quickly between services ends on the "Ha ocurrido un error" (Error 500) page, caused by the 500 of D-01.',
+    reproducible: true,
+  },
+} satisfies Record<string, KnownDefect>;
+
+export type DefectId = keyof typeof DEFECTS;

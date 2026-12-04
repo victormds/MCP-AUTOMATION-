@@ -22,8 +22,8 @@ export interface MiClaroService {
 }
 
 export const KIND_LABEL: Record<ServiceKind, string> = {
-  postpaid: 'Postpago',
-  prepaid: 'Prepago',
+  postpaid: 'Postpaid',
+  prepaid: 'Prepaid',
   multiplan: 'Multiplan',
 };
 

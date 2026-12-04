@@ -1,6 +1,7 @@
 /** Parsing and format rules for the values Mi Claro shows. */
 
-export const MONTHS = [
+/** Month names as the app shows them (the app is in Spanish). */
+export const SPANISH_MONTHS = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
 ];
@@ -46,11 +47,11 @@ export function toKB(q: Quantity): number {
   return q.value * factor;
 }
 
-/** "16 de Diciembre" -> { day: 16, month: 12 }; null if it does not match. */
+/** App date "16 de Diciembre" (16 December) -> { day: 16, month: 12 }; null if it does not match. */
 export function parseDayMonth(text: string): { day: number; month: number } | null {
   const m = text.trim().match(/^(\d{1,2}) de ([A-Za-zÁÉÍÓÚáéíóú]+)$/);
   if (!m) return null;
-  const month = MONTHS.indexOf(m[2].toLowerCase()) + 1;
+  const month = SPANISH_MONTHS.indexOf(m[2].toLowerCase()) + 1;
   const day = Number(m[1]);
   if (!month || day < 1 || day > 31) return null;
   return { day, month };

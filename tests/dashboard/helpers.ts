@@ -2,10 +2,11 @@ import { test, expect } from '@playwright/test';
 import type { HomePage } from '../../pages/home.page';
 import { label, type MiClaroService } from '../../utils/services';
 import { parseQuantity, type Quantity } from '../../utils/format';
+import { expectedFailure } from '../../utils/results';
 
 /**
  * Runs fn for every service that has the given usage tab, with the tab open.
- * Returns the services visited, so a caller can mark the case "No aplica"
+ * Returns the services visited, so a caller can mark the case "Not applicable"
  * when none has the tab.
  */
 export async function forEachServiceWithTab(
@@ -33,15 +34,15 @@ export async function forEachServiceWithTab(
 
 export interface Summary {
   total: Quantity;
-  consumido: Quantity;
-  disponible: Quantity;
+  used: Quantity;
+  available: Quantity;
 }
 
-/** Reads Total / Consumido / Disponible of the active usage panel; null when the panel has no figures. */
+/** Reads the app's Total / Consumido (used) / Disponible (available) figures of the active usage panel; null when the panel has no figures. */
 export async function readSummary(home: HomePage): Promise<Summary | null> {
   const raw = await home.readSummary();
   if (!raw.Total || !raw.Consumido || !raw.Disponible) return null;
-  return { total: parseQuantity(raw.Total), consumido: parseQuantity(raw.Consumido), disponible: parseQuantity(raw.Disponible) };
+  return { total: parseQuantity(raw.Total), used: parseQuantity(raw.Consumido), available: parseQuantity(raw.Disponible) };
 }
 
 /**
@@ -54,18 +55,18 @@ export async function expectDetailsAddUp(home: HomePage, summary: Summary, what:
   const blocks = (await home.readDetails()).filter((b) => !/Otros Consumos/i.test(b.title));
   if (!blocks.length) return;
   let total = 0;
-  let consumido = 0;
-  let disponible = 0;
+  let used = 0;
+  let available = 0;
   for (const b of blocks) {
     const first = b.items.Total ?? b.items.Transferido;
     if (first) total += parseQuantity(first).value;
-    if (b.items.Consumido) consumido += parseQuantity(b.items.Consumido).value;
-    if (b.items.Disponible) disponible += parseQuantity(b.items.Disponible).value;
+    if (b.items.Consumido) used += parseQuantity(b.items.Consumido).value;
+    if (b.items.Disponible) available += parseQuantity(b.items.Disponible).value;
   }
   const titles = blocks.map((b) => `${b.title}: ${b.items.Total ?? b.items.Transferido}`).join(' + ');
   expect.soft(total, `${what}: detail blocks (${titles}) add up to Total ${summary.total.raw}`).toBe(summary.total.value);
-  expect.soft(consumido, `${what}: detail Consumido adds up to ${summary.consumido.raw}`).toBe(summary.consumido.value);
-  expect.soft(disponible, `${what}: detail Disponible adds up to ${summary.disponible.raw}`).toBe(summary.disponible.value);
+  expect.soft(used, `${what}: detail Consumido (used) adds up to ${summary.used.raw}`).toBe(summary.used.value);
+  expect.soft(available, `${what}: detail Disponible (available) adds up to ${summary.available.raw}`).toBe(summary.available.value);
 }
 
 /**
@@ -78,6 +79,8 @@ export async function expectTabFollowsService(
   services: MiClaroService[],
   tab: string,
 ): Promise<Map<string, string>> {
+  // The second round switches back to the default service: defect D-07.
+  if (services.length > 1) expectedFailure('D-07');
   const first = new Map<string, string>();
   for (const round of [1, 2]) {
     await forEachServiceWithTab(home, services, tab, async (s) => {

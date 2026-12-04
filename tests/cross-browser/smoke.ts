@@ -3,6 +3,7 @@ import { LoginPage } from '../../pages/login.page';
 import { SideMenu, CONSULTAS_OPTIONS } from '../../pages/side-menu.component';
 import { openScreen } from '../../pages/screen';
 import { SSO_URL, PAGE_LOAD_TIMEOUT } from '../../utils/env';
+import { tagsFor } from '../../utils/tags';
 
 /**
  * Cross-browser smoke: the login page, the main menu with every service, the
@@ -10,7 +11,7 @@ import { SSO_URL, PAGE_LOAD_TIMEOUT } from '../../utils/env';
  * firefox.spec.ts and webkit.spec.ts (one case id per browser).
  */
 export function smoke(id: string, browser: string): void {
-  test(`${id} - ${browser}: login page, main menu, side menu and a Consultas screen work`, async ({ page, home, services, browser: b }) => {
+  test(`${id} - ${browser}: login page, main menu, side menu and a Consultas screen work`, tagsFor(id), async ({ page, home, services, browser: b }) => {
     await test.step('Login page (no session)', async () => {
       const context = await b.newContext({ storageState: { cookies: [], origins: [] }, baseURL: SSO_URL });
       const p = await context.newPage();

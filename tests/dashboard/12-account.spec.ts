@@ -3,6 +3,7 @@ import { HomePage } from '../../pages/home.page';
 import { CardRegistrationPage, CardsPage } from '../../pages/account.page';
 import { PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { expectedFailure, notApplicable, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 12 - Account: "Perfil" and "Mis Tarjetas" in the user menu.
 // Read only: no card is added, edited or deleted.
@@ -17,7 +18,7 @@ async function openCards(home: HomePage): Promise<CardsPage> {
 }
 
 test.describe('12. Account', () => {
-  test('TC-115 - "Perfil" opens the user profile', async ({ page, home }) => {
+  test('TC-115 - "Perfil" opens the user profile', tagsFor('TC-115'), async ({ page, home }) => {
     expectedFailure('D-11');
     await home.openUserMenu();
     await home.profileLink.click();
@@ -26,7 +27,7 @@ test.describe('12. Account', () => {
     await expect.poll(() => page.url(), { message: '"Perfil" leaves the home page', timeout: 10_000 }).not.toMatch(HomePage.url);
   });
 
-  test('TC-116 - "Mis Tarjetas" lists the saved cards masked', async ({ page, home }) => {
+  test('TC-116 - "Mis Tarjetas" lists the saved cards masked', tagsFor('TC-116'), async ({ page, home }) => {
     const cards = await openCards(home);
     await expect(page).toHaveTitle(CardsPage.title);
     await expect(cards.addButton).toBeVisible();
@@ -44,7 +45,7 @@ test.describe('12. Account', () => {
     expect(expiries.length, 'each card shows its expiry (MM/YY)').toBeGreaterThanOrEqual(count);
   });
 
-  test('TC-117 - The card options offer "Editar" and "Eliminar"', async ({ home }) => {
+  test('TC-117 - The card options offer "Editar" and "Eliminar"', tagsFor('TC-117'), async ({ home }) => {
     const cards = await openCards(home);
     if (!(await cards.optionsButtons.count())) notApplicable('The account has no saved cards.');
     await cards.optionsButtons.first().click();
@@ -54,7 +55,7 @@ test.describe('12. Account', () => {
     await home.page.keyboard.press('Escape');
   });
 
-  test('TC-118 - "+ Agregar tarjeta" opens the secure card registration without saving anything', async ({ page, home }) => {
+  test('TC-118 - "+ Agregar tarjeta" opens the secure card registration without saving anything', tagsFor('TC-118'), async ({ page, home }) => {
     const cards = await openCards(home);
     // Under load the button can be clicked before the screen is ready and
     // nothing happens: wait for the screen, and click again if needed. The

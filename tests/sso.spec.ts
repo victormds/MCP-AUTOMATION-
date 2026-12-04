@@ -8,6 +8,7 @@ import { DeviceValidationPage } from '../pages/device-validation.page';
 import { authFile } from '../utils/auth';
 import { PAGE_LOAD_TIMEOUT, SSO_URL } from '../utils/env';
 import { blocked, expectedFailure, observation } from '../utils/results';
+import { tagsFor } from '../utils/tags';
 
 // SSO (usuario.claro.com.do): security and negative cases.
 //
@@ -61,7 +62,7 @@ test.describe('SSO - security and negative cases', () => {
     void page;
   });
 
-  test('LOGIN-010 - The login page sends the security headers', async ({ page }) => {
+  test('LOGIN-010 - The login page sends the security headers', tagsFor('LOGIN-010'), async ({ page }) => {
     // Same URL as beforeEach: page.goto would not reload it, so reload to get the response.
     const response = await page.reload();
     const h = response!.headers();
@@ -76,7 +77,7 @@ test.describe('SSO - security and negative cases', () => {
     }
   });
 
-  test('LOGIN-011 - The login is not served over plain HTTP', async ({ request }) => {
+  test('LOGIN-011 - The login is not served over plain HTTP', tagsFor('LOGIN-011'), async ({ request }) => {
     const httpUrl = `${SSO_URL.replace(/^https:/, 'http:')}login`;
     const answer = await request.get(httpUrl, { maxRedirects: 0, timeout: 10_000 }).then(
       (r) => ({ status: r.status(), location: r.headers()['location'] ?? '' }),
@@ -90,7 +91,7 @@ test.describe('SSO - security and negative cases', () => {
     expect(answer.location, 'to HTTPS').toMatch(/^https:/);
   });
 
-  test('LOGIN-012 - Credentials travel only in the body of an HTTPS POST', async ({ page }) => {
+  test('LOGIN-012 - Credentials travel only in the body of an HTTPS POST', tagsFor('LOGIN-012'), async ({ page }) => {
     const req = await fakeLogin(page, login);
     expect(req, 'the login sends a request').not.toBeNull();
     expect(req!.method()).toBe('POST');
@@ -101,7 +102,7 @@ test.describe('SSO - security and negative cases', () => {
     expect(Object.keys(body).sort(), 'JSON body with the credentials').toEqual(expect.arrayContaining(['password', 'username']));
   });
 
-  test('LOGIN-013 - Wrong credentials give no session', async ({ page, context }) => {
+  test('LOGIN-013 - Wrong credentials give no session', tagsFor('LOGIN-013'), async ({ page, context }) => {
     const req = await fakeLogin(page, login);
     const res = await req!.response();
     expect(res!.status(), 'rejected').toBe(401);
@@ -113,7 +114,7 @@ test.describe('SSO - security and negative cases', () => {
     await expect.poll(() => page.url(), { timeout: PAGE_LOAD_TIMEOUT }).toMatch(HomePage.loginUrl);
   });
 
-  test('LOGIN-014 - The login does not reveal whether a user exists', async ({ page }) => {
+  test('LOGIN-014 - The login does not reveal whether a user exists', tagsFor('LOGIN-014'), async ({ page }) => {
     const req = await fakeLogin(page, login);
     const body = (await (await req!.response())!.text()).toLowerCase();
     // The page shows a generic message for every failure...
@@ -123,14 +124,14 @@ test.describe('SSO - security and negative cases', () => {
     expect(body, 'the API answer does not say the user was not found').not.toMatch(/no encontrado|not found|no existe/);
   });
 
-  test('LOGIN-015 - A username of only spaces is not sent', async ({ page }) => {
+  test('LOGIN-015 - A username of only spaces is not sent', tagsFor('LOGIN-015'), async ({ page }) => {
     const req = await fakeLogin(page, login, '   ');
     expect(req, 'no login request with a blank username').toBeNull();
     await expect(login.usernameInput).toHaveClass(/\bwrong-value\b/);
     await expect(page).toHaveURL(HomePage.loginUrl);
   });
 
-  test('LOGIN-016 - Injection-like input does not log in or break the page', async ({ page, context }) => {
+  test('LOGIN-016 - Injection-like input does not log in or break the page', tagsFor('LOGIN-016'), async ({ page, context }) => {
     for (const user of ["' OR '1'='1' --", 'admin"; DROP TABLE users; --']) {
       await test.step(user, async () => {
         await login.goto();
@@ -145,7 +146,7 @@ test.describe('SSO - security and negative cases', () => {
     }
   });
 
-  test('LOGIN-017 - A script typed as username is not run', async ({ page }) => {
+  test('LOGIN-017 - A script typed as username is not run', tagsFor('LOGIN-017'), async ({ page }) => {
     let dialogs = 0;
     page.on('dialog', async (d) => {
       dialogs++;
@@ -158,7 +159,7 @@ test.describe('SSO - security and negative cases', () => {
     await expect(login.heading).toBeVisible();
   });
 
-  test('LOGIN-018 - A very long username is rejected without a server error', async ({ page }) => {
+  test('LOGIN-018 - A very long username is rejected without a server error', tagsFor('LOGIN-018'), async ({ page }) => {
     const req = await fakeLogin(page, login, 'a'.repeat(300));
     const status = (await req?.response())?.status() ?? 0;
     expect(status, 'rejected, not a server error').toBe(401);
@@ -167,7 +168,7 @@ test.describe('SSO - security and negative cases', () => {
     if (max < 0) observation('The username field has no length limit (maxlength).');
   });
 
-  test('LOGIN-019 - Enter in the password field submits the login', async ({ page }) => {
+  test('LOGIN-019 - Enter in the password field submits the login', tagsFor('LOGIN-019'), async ({ page }) => {
     const sent = page.waitForRequest((r) => AUTH_API.test(r.url()) && r.method() === 'POST', { timeout: 8_000 }).catch(() => null);
     await login.usernameInput.fill(UNKNOWN_USER);
     await login.passwordInput.fill(WRONG_PASSWORD);
@@ -178,7 +179,7 @@ test.describe('SSO - security and negative cases', () => {
     if (kept) observation('After a failed login the typed password stays in the field.');
   });
 
-  test('LOGIN-020 - An unknown application id is not accepted for login', async ({ page }) => {
+  test('LOGIN-020 - An unknown application id is not accepted for login', tagsFor('LOGIN-020'), async ({ page }) => {
     await page.goto(LoginPage.path.replace(/clientId=[^&]+/, 'clientId=00000000-0000-0000-0000-000000000000'));
     const sent = page.waitForRequest((r) => AUTH_API.test(r.url()) && r.method() === 'POST', { timeout: 8_000 }).catch(() => null);
     await login.usernameInput.fill(UNKNOWN_USER);
@@ -194,7 +195,7 @@ test.describe('SSO - security and negative cases', () => {
   test.describe('with the real account (one at a time)', () => {
   test.describe.configure({ mode: 'serial' });
 
-  test('LOGIN-021 - After login the SSO does not send the user to a foreign site', async ({ page }) => {
+  test('LOGIN-021 - After login the SSO does not send the user to a foreign site', tagsFor('LOGIN-021'), async ({ page }) => {
     test.skip(!username || !password, 'CLARO_USERNAME / CLARO_PASSWORD are not set in .env');
     // Correct password only: no failed attempt on the real account.
     const context = await deviceOnlyContext(page);
@@ -219,7 +220,7 @@ test.describe('SSO - security and negative cases', () => {
     }
   });
 
-  test('LOGIN-022 - After logout the old session cannot be used again', async ({ page }) => {
+  test('LOGIN-022 - After logout the old session cannot be used again', tagsFor('LOGIN-022'), async ({ page }) => {
     test.skip(!username || !password, 'CLARO_USERNAME / CLARO_PASSWORD are not set in .env');
     const context = await deviceOnlyContext(page);
     const p = await context.newPage();
@@ -275,7 +276,7 @@ test.describe('SSO - security and negative cases', () => {
     };
     const id = form === 'recovery' ? ['LOGIN-023', 'LOGIN-024', 'LOGIN-025'] : ['LOGIN-026', 'LOGIN-027', 'LOGIN-028'];
 
-    test(`${id[0]} - ${form}: the cédula field takes only digits and formats them`, async ({ page }) => {
+    test(`${id[0]} - ${form}: the cédula field takes only digits and formats them`, tagsFor(id[0]), async ({ page }) => {
       const f = await openForm(page);
       await expect(f.idCard).toBeChecked();
       await f.type('abcdefghijk');
@@ -286,7 +287,7 @@ test.describe('SSO - security and negative cases', () => {
       expect(await f.document.inputValue(), 'no more than 11 digits').toBe('001-1234567-8');
     });
 
-    test(`${id[1]} - ${form}: an incomplete cédula cannot be sent`, async ({ page }) => {
+    test(`${id[1]} - ${form}: an incomplete cédula cannot be sent`, tagsFor(id[1]), async ({ page }) => {
       const f = await openForm(page);
       await expect(f.send, 'empty: cannot be sent').toBeDisabled();
       await f.type('12345');
@@ -297,7 +298,7 @@ test.describe('SSO - security and negative cases', () => {
 
     });
 
-    test(`${id[2]} - ${form}: passport numbers drop spaces and dashes; back returns to login`, async ({ page }) => {
+    test(`${id[2]} - ${form}: passport numbers drop spaces and dashes; back returns to login`, tagsFor(id[2]), async ({ page }) => {
       const f = await openForm(page);
       await f.passport.check();
       await f.type('A B-1');

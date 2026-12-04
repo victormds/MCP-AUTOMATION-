@@ -8,6 +8,7 @@ import { PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { MONEY_FORMAT, SPANISH_MONTHS } from '../../utils/format';
 import { label } from '../../utils/services';
 import { notApplicable, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 15 - Consultas in detail: invoices, payments, outgoing calls,
 // requests, devices in repair and fault reports. Read only (an invoice PDF
@@ -17,7 +18,7 @@ const monthIndex = (name: string) => SPANISH_MONTHS.indexOf(name.toLowerCase());
 const SHORT_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
 
 test.describe('15. Consultas in detail', () => {
-  test('TC-129 - "Historial de factura" lists the invoices of every billed service, monthly', async ({ page, home, services }) => {
+  test('TC-129 - "Historial de factura" lists the invoices of every billed service, monthly', tagsFor('TC-129'), async ({ page, home, services }) => {
     void home;
     await openScreen(page, InvoicesPage.path);
     const inv = new InvoicesPage(page);
@@ -45,7 +46,7 @@ test.describe('15. Consultas in detail', () => {
     }
   });
 
-  test('TC-130 - An invoice can be downloaded as a PDF', async ({ page, home, services }) => {
+  test('TC-130 - An invoice can be downloaded as a PDF', tagsFor('TC-130'), async ({ page, home, services }) => {
     void home;
     await openScreen(page, InvoicesPage.path);
     const inv = new InvoicesPage(page);
@@ -61,7 +62,7 @@ test.describe('15. Consultas in detail', () => {
     expect(head, 'the file is a real PDF').toBe('%PDF-');
   });
 
-  test('TC-131 - "Historial de pagos" offers only the billed services', async ({ page, home, services }) => {
+  test('TC-131 - "Historial de pagos" offers only the billed services', tagsFor('TC-131'), async ({ page, home, services }) => {
     void home;
     await openScreen(page, PaymentHistoryPage.path);
     const ph = new PaymentHistoryPage(page);
@@ -70,7 +71,7 @@ test.describe('15. Consultas in detail', () => {
     expect([...offered].sort(), 'billed services only (prepaid has no payments to list)').toEqual([...billed].sort());
   });
 
-  test('TC-132 - "Historial de pagos" shows the payments or a clear empty message for each service', async ({ page, home, services }) => {
+  test('TC-132 - "Historial de pagos" shows the payments or a clear empty message for each service', tagsFor('TC-132'), async ({ page, home, services }) => {
     void home;
     for (const s of services.filter((x) => x.kind !== 'prepaid')) {
       await test.step(label(s), async () => {
@@ -88,7 +89,7 @@ test.describe('15. Consultas in detail', () => {
     }
   });
 
-  test('TC-133 - Outgoing calls of a postpaid line are offered by its last three billing periods', async ({ page, home, services, api }) => {
+  test('TC-133 - Outgoing calls of a postpaid line are offered by its last three billing periods', tagsFor('TC-133'), async ({ page, home, services, api }) => {
     const s = services.find((x) => x.kind === 'postpaid' && x.msisdn === home.defaultMsisdn) ?? services.find((x) => x.kind === 'postpaid');
     if (!s) notApplicable('The account has no postpaid service.');
     await home.selectService(s);
@@ -111,7 +112,7 @@ test.describe('15. Consultas in detail', () => {
     if (iso) expect(parsed[0].day, `period day = cut-off day of the billing API (${cutoff})`).toBe(Number(iso[1]));
   });
 
-  test('TC-134 - Outgoing calls of a prepaid line are offered by a date range', async ({ page, home, services }) => {
+  test('TC-134 - Outgoing calls of a prepaid line are offered by a date range', tagsFor('TC-134'), async ({ page, home, services }) => {
     void home;
     const s = services.find((x) => x.kind === 'prepaid');
     if (!s) notApplicable('The account has no prepaid service.');
@@ -125,7 +126,7 @@ test.describe('15. Consultas in detail', () => {
     await expect(ch.period.filter({ visible: true }), 'no billing periods for prepaid').toHaveCount(0);
   });
 
-  test('TC-135 - The help panel of outgoing calls can be closed', async ({ page, home }) => {
+  test('TC-135 - The help panel of outgoing calls can be closed', tagsFor('TC-135'), async ({ page, home }) => {
     void home;
     await openScreen(page, CallHistoryPage.path);
     const ch = new CallHistoryPage(page);
@@ -140,7 +141,7 @@ test.describe('15. Consultas in detail', () => {
     ['TC-136', 'Solicitudes', /no tienes ninguna solicitud/],
     ['TC-137', 'Equipos en reparación', /no tienes ningún equipo en reparación/],
   ] as const) {
-    test(`${id} - "${name}" shows its list or a clear empty message`, async ({ page, home }) => {
+    test(`${id} - "${name}" shows its list or a clear empty message`, tagsFor(id), async ({ page, home }) => {
       void home;
       const dest = CONSULTAS_OPTIONS.find((o) => o.name === name)!;
       await openScreen(page, dest.path);
@@ -152,7 +153,7 @@ test.describe('15. Consultas in detail', () => {
     });
   }
 
-  test('TC-138 - "Averías" shows its reports or a clear empty message', async ({ page, home }) => {
+  test('TC-138 - "Averías" shows its reports or a clear empty message', tagsFor('TC-138'), async ({ page, home }) => {
     void home;
     await openScreen(page, FaultsPage.path);
     const f = new FaultsPage(page);

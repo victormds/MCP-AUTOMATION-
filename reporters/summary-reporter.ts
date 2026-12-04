@@ -29,6 +29,7 @@ type Outcome = (typeof OUTCOMES)[number];
 interface Row {
   id: string;
   title: string;
+  tags: string[];
   outcome: Outcome;
   notes: string[];
   error?: string;
@@ -65,7 +66,9 @@ export default class SummaryReporter implements Reporter {
     lines.push('# Run summary', '');
     lines.push(`- Date: ${new Date().toISOString().replace('T', ' ').slice(0, 16)} UTC`);
     lines.push(`- Run status: ${result.status}`);
-    lines.push(`- Cases: ${rows.length}`, '');
+    lines.push(`- Cases: ${rows.length}`);
+    const tagged = (t: string) => rows.filter((r) => r.tags.includes(t)).length;
+    lines.push(`- By tag: @critical ${tagged('@critical')}, @smoke ${tagged('@smoke')}, @postprod ${tagged('@postprod')}, @regression ${tagged('@regression')}`, '');
 
     lines.push('| Result | Cases |', '|---|---|');
     for (const o of OUTCOMES) if (count(o)) lines.push(`| ${o} | ${count(o)} |`);
@@ -89,11 +92,11 @@ export default class SummaryReporter implements Reporter {
       lines.push('');
     }
 
-    lines.push('## Details', '', '| ID | Case | Result | Notes |', '|---|---|---|---|');
+    lines.push('## Details', '', '| ID | Case | Tags | Result | Notes |', '|---|---|---|---|---|');
     for (const r of rows) {
       const notes = [...r.notes, ...(r.error ? [`Error: ${r.error}`] : [])];
       const title = r.title.replace(/^(TC|LOGIN)-\d+ - /, '');
-      lines.push(`| ${r.id} | ${cell(title)} | ${r.outcome} | ${cell(notes.join(' · '))} |`);
+      lines.push(`| ${r.id} | ${cell(title)} | ${r.tags.filter((t) => t !== '@regression').join(' ')} | ${r.outcome} | ${cell(notes.join(' · '))} |`);
     }
 
     fs.mkdirSync(path.dirname(this.outputFile), { recursive: true });
@@ -102,7 +105,7 @@ export default class SummaryReporter implements Reporter {
   }
 
   private row(test: TestCase): Row {
-    const row: Row = { id: idOf(test.title), title: test.title, outcome: 'Not run', notes: [] };
+    const row: Row = { id: idOf(test.title), title: test.title, tags: test.tags, outcome: 'Not run', notes: [] };
     const run = this.last.get(test.id);
     if (!run) return row;
 

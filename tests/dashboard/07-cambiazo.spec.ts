@@ -5,6 +5,7 @@ import { notApplicable } from '../../utils/results';
 import { PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import type { HomePage } from '../../pages/home.page';
 import { expectTabFollowsService, forEachServiceWithTab } from './helpers';
+import { tagsFor } from '../../utils/tags';
 
 // Section 7 - Cambiazo (phone upgrade offer). Eligibility is read from the screen at run
 // time ("Aplicas para Cambiazo" = eligible / "No aplica" = not eligible), not assumed per service.
@@ -18,7 +19,7 @@ async function waitForCambiazo(home: HomePage): Promise<void> {
 }
 
 test.describe('7. Cambiazo', () => {
-  test('TC-060 - Selecting the Cambiazo tab', async ({ home, services }) => {
+  test('TC-060 - Selecting the Cambiazo tab', tagsFor('TC-060'), async ({ home, services }) => {
     const visited = await forEachServiceWithTab(home, services, TAB, async () => {
       await expect(home.usageTab(TAB)).toHaveClass(/\bactive\b/);
       await expect(home.activeUsageTab).toHaveCount(1);
@@ -27,7 +28,7 @@ test.describe('7. Cambiazo', () => {
     if (!visited.length) notApplicable('No service has the Cambiazo tab.');
   });
 
-  test('TC-061 - The Cambiazo information loads', async ({ home, services, api }) => {
+  test('TC-061 - The Cambiazo information loads', tagsFor('TC-061'), async ({ home, services, api }) => {
     const visited = await forEachServiceWithTab(home, services, TAB, async (s) => {
       await expect(home.cambiazoSection).toBeVisible();
       await expect(home.cambiazoSection.getByText('Consulta de Cambiazo')).toBeVisible();
@@ -39,7 +40,7 @@ test.describe('7. Cambiazo', () => {
     if (!visited.length) notApplicable('No service has the Cambiazo tab.');
   });
 
-  test('TC-062 - Information for an eligible service', async ({ home, services }) => {
+  test('TC-062 - Information for an eligible service', tagsFor('TC-062'), async ({ home, services }) => {
     let found = 0;
     await forEachServiceWithTab(home, services, TAB, async (s) => {
       await waitForCambiazo(home);
@@ -56,7 +57,7 @@ test.describe('7. Cambiazo', () => {
     if (!found) notApplicable('No service is eligible for Cambiazo right now.');
   });
 
-  test('TC-063 - Information for a non-eligible service', async ({ home, services }) => {
+  test('TC-063 - Information for a non-eligible service', tagsFor('TC-063'), async ({ home, services }) => {
     let found = 0;
     await forEachServiceWithTab(home, services, TAB, async (s) => {
       await waitForCambiazo(home);
@@ -72,7 +73,7 @@ test.describe('7. Cambiazo', () => {
     if (!found) notApplicable('No service shows as not eligible for Cambiazo.');
   });
 
-  test('TC-064 - Cambiazo information updates when switching service', async ({ home, services }) => {
+  test('TC-064 - Cambiazo information updates when switching service', tagsFor('TC-064'), async ({ home, services }) => {
     const seen = await expectTabFollowsService(home, services, TAB);
     if (seen.size < 2) notApplicable('Fewer than two services have the Cambiazo tab.');
   });

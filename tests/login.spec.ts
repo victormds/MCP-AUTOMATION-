@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/login.page';
 import { HomePage } from '../pages/home.page';
 import { DeviceValidationPage } from '../pages/device-validation.page';
+import { tagsFor } from '../utils/tags';
 
 const username = process.env.CLARO_USERNAME ?? '';
 const password = process.env.CLARO_PASSWORD ?? '';
@@ -29,14 +30,14 @@ test.describe('Login - Mi Claro', () => {
     }
   });
 
-  test('LOGIN-001 - Login page loads correctly', async ({ page }) => {
+  test('LOGIN-001 - Login page loads correctly', tagsFor('LOGIN-001'), async ({ page }) => {
     await expect(page).toHaveURL(HomePage.loginUrl);
     await expect(page).toHaveTitle('Portal Único Claro');
     await expect(loginPage.logo).toBeVisible();
     await expect(loginPage.heading).toBeVisible();
   });
 
-  test('LOGIN-002 - Username, password and login button are displayed', async () => {
+  test('LOGIN-002 - Username, password and login button are displayed', tagsFor('LOGIN-002'), async () => {
     await expect(loginPage.usernameInput).toBeVisible();
     await expect(loginPage.usernameInput).toBeEditable();
     await expect(loginPage.usernameInput).toBeEmpty();
@@ -49,7 +50,7 @@ test.describe('Login - Mi Claro', () => {
     await expect(loginPage.loginButton).toBeEnabled();
   });
 
-  test('LOGIN-003 - Login with valid credentials opens Mi Claro', async ({ page }) => {
+  test('LOGIN-003 - Login with valid credentials opens Mi Claro', tagsFor('LOGIN-003'), async ({ page }) => {
     test.skip(!username || !password, 'CLARO_USERNAME / CLARO_PASSWORD are not set in .env');
 
     await loginPage.login(username, password);
@@ -78,14 +79,14 @@ test.describe('Login - Mi Claro', () => {
   const UNKNOWN_USER = 'usuario.inexistente.qa.000';
   const WRONG_PASSWORD = 'ClaveInvalida#2026';
 
-  test('LOGIN-006 - Wrong credentials show an error and stay on the login page', async ({ page }) => {
+  test('LOGIN-006 - Wrong credentials show an error and stay on the login page', tagsFor('LOGIN-006'), async ({ page }) => {
     await loginPage.login(UNKNOWN_USER, WRONG_PASSWORD);
     await expect(page.getByText('El usuario y/o la contraseña son incorrectos')).toBeVisible({ timeout: 30_000 });
     await expect(loginPage.heading).toBeVisible();
     await expect(page).toHaveURL(HomePage.loginUrl);
   });
 
-  test('LOGIN-007 - The password can be shown and hidden', async () => {
+  test('LOGIN-007 - The password can be shown and hidden', tagsFor('LOGIN-007'), async () => {
     await loginPage.passwordInput.fill(WRONG_PASSWORD);
     await expect(loginPage.passwordInput).toHaveAttribute('type', 'password');
     await loginPage.passwordToggle.click();
@@ -98,7 +99,7 @@ test.describe('Login - Mi Claro', () => {
     ['LOGIN-008', 'Olvidé mi usuario/contraseña', /\/account\/access-recovery\//, 'Recuperar cuenta Claro'],
     ['LOGIN-009', 'Regístrate', /\/account\/register\//, 'Registro Claro'],
   ] as const) {
-    test(`${id} - "${name}" opens its page with an empty form that cannot be sent`, async ({ page, context }) => {
+    test(`${id} - "${name}" opens its page with an empty form that cannot be sent`, tagsFor(id), async ({ page, context }) => {
       const popup = context.waitForEvent('page', { timeout: 5_000 }).catch(() => null);
       await (name === 'Regístrate' ? loginPage.registerLink : loginPage.forgotCredentialsButton).click();
       const target = (await popup) ?? page;
@@ -110,7 +111,7 @@ test.describe('Login - Mi Claro', () => {
     });
   }
 
-  test('LOGIN-004 - Validation when required fields are empty', async ({ page }) => {
+  test('LOGIN-004 - Validation when required fields are empty', tagsFor('LOGIN-004'), async ({ page }) => {
     // The portal shows no text message: it blocks submission and highlights
     // the invalid fields with the "wrong-value" class (red border).
     await test.step('Submitting an empty form sends no login request and stays on the login page', async () => {

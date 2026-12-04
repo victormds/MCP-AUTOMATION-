@@ -1,12 +1,13 @@
 import { test, expect } from '../../fixtures/mi-claro';
 import { HomePage } from '../../pages/home.page';
 import { expectedFailure, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 1 - Main menu. Starts logged in (session saved by tests/auth.setup.ts).
 // Quoted strings in locators are the app's own (Spanish) UI text.
 
 test.describe('1. Main menu', () => {
-  test('TC-001 - The main menu loads after logging in', async ({ page, home, services }) => {
+  test('TC-001 - The main menu loads after logging in', tagsFor('TC-001'), async ({ page, home, services }) => {
     await expect(page).toHaveURL(HomePage.url);
     await expect(page).toHaveTitle(HomePage.title);
     await expect(home.banner).toBeVisible();
@@ -20,7 +21,7 @@ test.describe('1. Main menu', () => {
     await expect(page).toHaveURL(HomePage.url);
   });
 
-  test('TC-002 - The Mi Claro logo is shown', async ({ home }) => {
+  test('TC-002 - The Mi Claro logo is shown', tagsFor('TC-002'), async ({ home }) => {
     await expect(home.logoImage).toBeVisible();
     await expect(home.logoImage).toHaveAttribute('src', /mi-claro-logo/);
     const loaded = await home.logoImage.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
@@ -30,7 +31,7 @@ test.describe('1. Main menu', () => {
     }
   });
 
-  test('TC-003 - The name of the logged-in user is shown', async ({ home, api }) => {
+  test('TC-003 - The name of the logged-in user is shown', tagsFor('TC-003'), async ({ home, api }) => {
     await expect(home.userName).toBeVisible();
     const shown = (await home.userName.innerText()).trim();
     expect(shown, 'user name is not empty').not.toBe('');
@@ -40,7 +41,7 @@ test.describe('1. Main menu', () => {
     expect(norm(shown), 'shown name is the authenticated user name').toBe(norm(fullName));
   });
 
-  test('TC-004 - The hamburger menu opens and closes', async ({ home }) => {
+  test('TC-004 - The hamburger menu opens and closes', tagsFor('TC-004'), async ({ home }) => {
     const options = ['Mis servicios', 'Servicios de tercero', 'Pagos', 'Recargas', 'Averías', 'Roaming', 'Comprar Internet', 'Consultas'];
     await expect(home.sideMenuLink('Pagos')).not.toBeInViewport();
 
@@ -56,7 +57,7 @@ test.describe('1. Main menu', () => {
     observation('The side menu closes with a click outside it; the Escape key does not close it.');
   });
 
-  test('TC-005 - The profile menu opens', async ({ home }) => {
+  test('TC-005 - The profile menu opens', tagsFor('TC-005'), async ({ home }) => {
     // The dropdown is always in the DOM (and "visible" to Playwright), clipped
     // until the hover: check whether its links are really on screen.
     expect(await home.isOnTop(home.profileLink), '"Perfil" is not shown before the hover').toBe(false);
@@ -66,12 +67,12 @@ test.describe('1. Main menu', () => {
     }
   });
 
-  test('TC-006 - The "Mis servicios" tab is selected by default', async ({ home }) => {
+  test('TC-006 - The "Mis servicios" tab is selected by default', tagsFor('TC-006'), async ({ home }) => {
     await expect(home.topTab('Mis servicios')).toHaveClass(/\bactive\b/);
     await expect(home.topTab('Servicios de tercero')).not.toHaveClass(/\bactive\b/);
   });
 
-  test('TC-007 - Navigating to "Servicios de tercero"', async ({ page, home }) => {
+  test('TC-007 - Navigating to "Servicios de tercero"', tagsFor('TC-007'), async ({ page, home }) => {
     await home.topTab('Servicios de tercero').click();
     await expect(page).toHaveURL(/#\/Servicios-Terceros/);
     await expect(home.topTab('Servicios de tercero')).toHaveClass(/\bactive\b/);
@@ -81,7 +82,7 @@ test.describe('1. Main menu', () => {
     await expect(home.lineNumber).toBeHidden();
   });
 
-  test('TC-008 - Going back to "Mis servicios"', async ({ page, home, services }) => {
+  test('TC-008 - Going back to "Mis servicios"', tagsFor('TC-008'), async ({ page, home, services }) => {
     expectedFailure('D-09');
     const defaultNumber = (await home.lineNumber.innerText()).trim();
     await home.topTab('Servicios de tercero').click();

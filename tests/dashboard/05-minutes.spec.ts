@@ -3,6 +3,7 @@ import { label } from '../../utils/services';
 import { INTEGER_FORMAT } from '../../utils/format';
 import { notApplicable } from '../../utils/results';
 import { expectDetailsAddUp, expectTabFollowsService, forEachServiceWithTab, readSummary } from './helpers';
+import { tagsFor } from '../../utils/tags';
 
 // Section 5 - Minutes usage. Runs on every service that has the "Minutos" tab.
 
@@ -10,7 +11,7 @@ const TAB = 'Minutos';
 const UNIT = 'Mins';
 
 test.describe('5. Minutes usage', () => {
-  test('TC-043 - Selecting the "Minutos" tab', async ({ home, services }) => {
+  test('TC-043 - Selecting the "Minutos" tab', tagsFor('TC-043'), async ({ home, services }) => {
     const visited = await forEachServiceWithTab(home, services, TAB, async () => {
       await expect(home.usageTab(TAB)).toHaveClass(/\bactive\b/);
       await expect(home.activeUsageTab).toHaveCount(1);
@@ -24,7 +25,7 @@ test.describe('5. Minutes usage', () => {
     ['TC-045', 'used', 'minutes used'],
     ['TC-046', 'available', 'minutes available'],
   ] as const) {
-    test(`${id} - The ${name} are shown`, async ({ home, services }) => {
+    test(`${id} - The ${name} are shown`, tagsFor(id), async ({ home, services }) => {
       const visited = await forEachServiceWithTab(home, services, TAB, async (s) => {
         const summary = await readSummary(home);
         expect(summary, `${label(s)}: Minutos shows Total / Consumido / Disponible`).not.toBeNull();
@@ -35,7 +36,7 @@ test.describe('5. Minutes usage', () => {
     });
   }
 
-  test('TC-047 - Minute balances are consistent', async ({ home, services }) => {
+  test('TC-047 - Minute balances are consistent', tagsFor('TC-047'), async ({ home, services }) => {
     const visited = await forEachServiceWithTab(home, services, TAB, async (s) => {
       const summary = (await readSummary(home))!;
       expect.soft(summary.used.value + summary.available.value, `${label(s)}: Consumido + Disponible = Total`).toBe(summary.total.value);
@@ -45,7 +46,7 @@ test.describe('5. Minutes usage', () => {
     if (!visited.length) notApplicable('No service has the "Minutos" tab.');
   });
 
-  test('TC-048 - Unlimited minutes are shown, when they apply', async ({ home, services }) => {
+  test('TC-048 - Unlimited minutes are shown, when they apply', tagsFor('TC-048'), async ({ home, services }) => {
     let found = 0;
     await forEachServiceWithTab(home, services, TAB, async (s) => {
       const unlimited = (await home.readDetails()).flatMap((b) => Object.entries(b.items)).filter(([k]) => /Ilimitad/i.test(k));
@@ -62,7 +63,7 @@ test.describe('5. Minutes usage', () => {
     if (!found) notApplicable('No service has unlimited minutes.');
   });
 
-  test('TC-049 - Used-up minutes are shown', async ({ home, services }) => {
+  test('TC-049 - Used-up minutes are shown', tagsFor('TC-049'), async ({ home, services }) => {
     let found = 0;
     await forEachServiceWithTab(home, services, TAB, async (s) => {
       const summary = (await readSummary(home))!;
@@ -73,7 +74,7 @@ test.describe('5. Minutes usage', () => {
     if (!found) notApplicable('No service has its minutes used up right now.');
   });
 
-  test('TC-050 - Format of the minute amounts', async ({ home, services }) => {
+  test('TC-050 - Format of the minute amounts', tagsFor('TC-050'), async ({ home, services }) => {
     const visited = await forEachServiceWithTab(home, services, TAB, async (s) => {
       const summary = (await readSummary(home))!;
       for (const q of [summary.total, summary.used, summary.available]) {
@@ -90,7 +91,7 @@ test.describe('5. Minutes usage', () => {
     if (!visited.length) notApplicable('No service has the "Minutos" tab.');
   });
 
-  test('TC-051 - Minutes update when switching service', async ({ home, services, api }) => {
+  test('TC-051 - Minutes update when switching service', tagsFor('TC-051'), async ({ home, services, api }) => {
     const seen = await expectTabFollowsService(home, services, TAB);
     if (seen.size < 2) notApplicable('Fewer than two services have the "Minutos" tab.');
     for (const msisdn of seen.keys()) {

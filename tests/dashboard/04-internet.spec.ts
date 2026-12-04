@@ -4,6 +4,7 @@ import { label, type MiClaroService } from '../../utils/services';
 import { DATA_UNITS, DECIMAL_FORMAT, toKB } from '../../utils/format';
 import { blocked, expectedFailure, notApplicable, observation } from '../../utils/results';
 import { expectTabFollowsService, forEachServiceWithTab, readSummary, type Summary } from './helpers';
+import { tagsFor } from '../../utils/tags';
 
 // Section 4 - Internet usage. Only services whose Internet tab shows
 // Total / Consumido / Disponible are checked for balances; the others
@@ -20,7 +21,7 @@ async function servicesWithInternetUsage(home: HomePage, services: MiClaroServic
 }
 
 test.describe('4. Internet usage', () => {
-  test('TC-027 - The Internet tab is selected first, when it applies', async ({ home, services }) => {
+  test('TC-027 - The Internet tab is selected first, when it applies', tagsFor('TC-027'), async ({ home, services }) => {
     let applies = 0;
     for (const s of services) {
       await test.step(label(s), async () => {
@@ -44,7 +45,7 @@ test.describe('4. Internet usage', () => {
     ['TC-029', 'used', 'Internet used'],
     ['TC-030', 'available', 'Internet available'],
   ] as const) {
-    test(`${id} - The ${name} is shown`, async ({ home, services }) => {
+    test(`${id} - The ${name} is shown`, tagsFor(id), async ({ home, services }) => {
       const found = await servicesWithInternetUsage(home, services);
       if (!found.length) notApplicable('No service shows Internet usage.');
       for (const { s, summary } of found) {
@@ -55,7 +56,7 @@ test.describe('4. Internet usage', () => {
     });
   }
 
-  test('TC-031 - Total, used and available Internet are consistent', async ({ home, services }) => {
+  test('TC-031 - Total, used and available Internet are consistent', tagsFor('TC-031'), async ({ home, services }) => {
     const found = await servicesWithInternetUsage(home, services);
     if (!found.length) notApplicable('No service shows Internet usage.');
     for (const { s, summary } of found) {
@@ -70,7 +71,7 @@ test.describe('4. Internet usage', () => {
     }
   });
 
-  test('TC-032 - Units are KB, MB and GB', async ({ home, services }) => {
+  test('TC-032 - Units are KB, MB and GB', tagsFor('TC-032'), async ({ home, services }) => {
     const found = await servicesWithInternetUsage(home, services);
     if (!found.length) notApplicable('No service shows Internet usage.');
     for (const { s, summary } of found) {
@@ -80,7 +81,7 @@ test.describe('4. Internet usage', () => {
     }
   });
 
-  test('TC-033 - Balances have two decimals', async ({ home, services }) => {
+  test('TC-033 - Balances have two decimals', tagsFor('TC-033'), async ({ home, services }) => {
     const found = await servicesWithInternetUsage(home, services);
     if (!found.length) notApplicable('No service shows Internet usage.');
     for (const { s, summary } of found) {
@@ -90,7 +91,7 @@ test.describe('4. Internet usage', () => {
     }
   });
 
-  test('TC-034 - Balance when the Internet is used up', async ({ home, services }) => {
+  test('TC-034 - Balance when the Internet is used up', tagsFor('TC-034'), async ({ home, services }) => {
     const found = (await servicesWithInternetUsage(home, services)).filter((f) => f.summary.available.value === 0);
     if (!found.length) notApplicable('No service has its Internet used up right now.');
     for (const { s, summary } of found) {
@@ -102,7 +103,7 @@ test.describe('4. Internet usage', () => {
     }
   });
 
-  test('TC-035 - Balance when there is Internet available', async ({ home, services }) => {
+  test('TC-035 - Balance when there is Internet available', tagsFor('TC-035'), async ({ home, services }) => {
     const found = (await servicesWithInternetUsage(home, services)).filter((f) => f.summary.available.value > 0);
     if (!found.length) notApplicable('No service has Internet available right now.');
     for (const { s, summary } of found) {
@@ -114,7 +115,7 @@ test.describe('4. Internet usage', () => {
     }
   });
 
-  test('TC-036 - Visual indicator of used-up Internet', async ({ home, services }) => {
+  test('TC-036 - Visual indicator of used-up Internet', tagsFor('TC-036'), async ({ home, services }) => {
     const found = (await servicesWithInternetUsage(home, services)).filter((f) => f.summary.available.value === 0);
     if (!found.length) notApplicable('No service has its Internet used up right now.');
     for (const { s } of found) {
@@ -128,7 +129,7 @@ test.describe('4. Internet usage', () => {
     }
   });
 
-  test('TC-037 - The "Comprar Internet" button is available', async ({ home, services }) => {
+  test('TC-037 - The "Comprar Internet" button is available', tagsFor('TC-037'), async ({ home, services }) => {
     let enabled = 0;
     await forEachServiceWithTab(home, services, 'Internet', async (s) => {
       if (await home.buyInternetLink.isVisible()) {
@@ -146,7 +147,7 @@ test.describe('4. Internet usage', () => {
     await expect(home.sideMenuLink('Comprar Internet'), 'the side menu also offers "Comprar Internet"').toBeInViewport();
   });
 
-  test('TC-038 - Opening the "Comprar Internet" flow without buying', async ({ page, home, services }) => {
+  test('TC-038 - Opening the "Comprar Internet" flow without buying', tagsFor('TC-038'), async ({ page, home, services }) => {
     let target: MiClaroService | undefined;
     await forEachServiceWithTab(home, services, 'Internet', async (s) => {
       if (!target && (await home.buyInternetLink.isVisible())) target = s;
@@ -169,7 +170,7 @@ test.describe('4. Internet usage', () => {
     await expect(page).toHaveURL(/#\/Pagina-Inicio/);
   });
 
-  test('TC-039 - "Ver más" expands', async ({ home, services }) => {
+  test('TC-039 - "Ver más" expands', tagsFor('TC-039'), async ({ home, services }) => {
     const found = await servicesWithInternetUsage(home, services);
     if (!found.length) notApplicable('No service shows Internet usage with "Ver más".');
     expectedFailure('D-03');
@@ -183,7 +184,7 @@ test.describe('4. Internet usage', () => {
     }
   });
 
-  test('TC-040 - Additional information shown in "Ver más"', async ({ home, services }) => {
+  test('TC-040 - Additional information shown in "Ver más"', tagsFor('TC-040'), async ({ home, services }) => {
     const found = await servicesWithInternetUsage(home, services);
     if (!found.length) notApplicable('No service shows Internet usage with "Ver más".');
     expectedFailure('D-03');
@@ -196,7 +197,7 @@ test.describe('4. Internet usage', () => {
     }
   });
 
-  test('TC-041 - The additional information can be collapsed', async ({ home, services }) => {
+  test('TC-041 - The additional information can be collapsed', tagsFor('TC-041'), async ({ home, services }) => {
     const found = await servicesWithInternetUsage(home, services);
     if (!found.length) notApplicable('No service shows Internet usage with "Ver más".');
     const { s } = found[0];
@@ -210,7 +211,7 @@ test.describe('4. Internet usage', () => {
     await expect(home.moreButton).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('TC-042 - Internet usage updates when switching service', async ({ home, services, api }) => {
+  test('TC-042 - Internet usage updates when switching service', tagsFor('TC-042'), async ({ home, services, api }) => {
     const seen = await expectTabFollowsService(home, services, 'Internet');
     if (seen.size < 2) notApplicable('Fewer than two services have the Internet tab.');
     expect(new Set(seen.values()).size, 'each service shows its own Internet information').toBe(seen.size);

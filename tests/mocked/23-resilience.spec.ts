@@ -4,6 +4,7 @@ import { HomePage } from '../../pages/home.page';
 import { CONSULTAS_OPTIONS, SIDE_MENU_OPTIONS, type MenuDestination } from '../../pages/side-menu.component';
 import { APP_URL, PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { observation, simulated } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 23 - Resilience: how each screen behaves when the backend fails,
 // is slow or the connection drops. The failures are simulated in the browser
@@ -48,7 +49,7 @@ async function outcome(page: Page, dest?: MenuDestination): Promise<'error page'
 }
 
 test.describe('23. Resilience (simulated failures)', () => {
-  test('TC-174 - The main menu tells the user when the backend fails', async ({ page }) => {
+  test('TC-174 - The main menu tells the user when the backend fails', tagsFor('TC-174'), async ({ page }) => {
     simulated('Every /services/ call answers 500, except the session and the list of services.');
     const failed = await failBackend(page);
     await page.goto(HomePage.address);
@@ -68,7 +69,7 @@ test.describe('23. Resilience (simulated failures)', () => {
   ];
   screens.forEach(({ dest, title }, i) => {
     const id = `TC-${175 + i}`;
-    test(`${id} - "${title}" tells the user when the backend fails`, async ({ page }) => {
+    test(`${id} - "${title}" tells the user when the backend fails`, tagsFor(id), async ({ page }) => {
       simulated('Every /services/ call of the screen answers 500, except the session and the list of services.');
       await openHome(page);
       const failed = await failBackend(page);
@@ -85,7 +86,7 @@ test.describe('23. Resilience (simulated failures)', () => {
     });
   });
 
-  test('TC-186 - A slow backend shows the data once it arrives', async ({ page }) => {
+  test('TC-186 - A slow backend shows the data once it arrives', tagsFor('TC-186'), async ({ page }) => {
     simulated('Every /services/ data call is delayed 8 seconds.');
     await page.route(/\/services\//, async (route) => {
       if (!ESSENTIAL.test(route.request().url())) await new Promise((r) => setTimeout(r, 8_000));
@@ -100,7 +101,7 @@ test.describe('23. Resilience (simulated failures)', () => {
     await expect(page.getByText(ERROR_PAGE), 'a slow answer is not treated as an error').toHaveCount(0);
   });
 
-  test('TC-187 - Losing the connection does not leave a broken page', async ({ page, context }) => {
+  test('TC-187 - Losing the connection does not leave a broken page', tagsFor('TC-187'), async ({ page, context }) => {
     simulated('The browser goes offline after the main menu loaded.');
     const { home, services } = await openHome(page);
     await context.setOffline(true);

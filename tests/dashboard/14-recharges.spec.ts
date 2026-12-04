@@ -4,6 +4,7 @@ import { PaymentsPage } from '../../pages/payments.page';
 import { openScreen } from '../../pages/screen';
 import { PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { expectedFailure, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 14 - Recharges (Recargas). The fields are filled to check them;
 // "Comprar recarga" is never pressed.
@@ -16,7 +17,7 @@ async function openRecharge(page: import('@playwright/test').Page): Promise<Rech
 }
 
 test.describe('14. Recharges', () => {
-  test('TC-123 - The recharge limits and quick amounts are shown', async ({ page, home }) => {
+  test('TC-123 - The recharge limits and quick amounts are shown', tagsFor('TC-123'), async ({ page, home }) => {
     void home;
     const r = await openRecharge(page);
     await expect(r.limits).toBeVisible();
@@ -29,7 +30,7 @@ test.describe('14. Recharges', () => {
     observation(`Recharge limits stated: $${min} to $${max}.`);
   });
 
-  test('TC-124 - The amount field accepts only numbers', async ({ page, home }) => {
+  test('TC-124 - The amount field accepts only numbers', tagsFor('TC-124'), async ({ page, home }) => {
     void home;
     const r = await openRecharge(page);
     await r.amount.fill('abc');
@@ -38,7 +39,7 @@ test.describe('14. Recharges', () => {
     expect(await r.amount.inputValue(), 'a number is accepted (shown as money)').toMatch(/^\$?\s*150(\.00)?$/);
   });
 
-  test('TC-125 - Choosing a quick amount fills the amount field', async ({ page, home }) => {
+  test('TC-125 - Choosing a quick amount fills the amount field', tagsFor('TC-125'), async ({ page, home }) => {
     void home;
     const r = await openRecharge(page);
     await r.amount.click();
@@ -46,7 +47,7 @@ test.describe('14. Recharges', () => {
     expect(await r.amount.inputValue()).toMatch(/^\$?\s*100(\.00)?$/);
   });
 
-  test('TC-126 - Amounts outside the limits cannot be bought', async ({ page, home }) => {
+  test('TC-126 - Amounts outside the limits cannot be bought', tagsFor('TC-126'), async ({ page, home }) => {
     void home;
     const r = await openRecharge(page);
     const { min, max } = await r.limitsStated();
@@ -60,7 +61,7 @@ test.describe('14. Recharges', () => {
     observation('No message explains that an amount is outside the limits; only the limits text is shown.');
   });
 
-  test('TC-127 - The service number field formats the number', async ({ page, home, services }) => {
+  test('TC-127 - The service number field formats the number', tagsFor('TC-127'), async ({ page, home, services }) => {
     void home;
     const r = await openRecharge(page);
     const s = services[0];
@@ -72,7 +73,7 @@ test.describe('14. Recharges', () => {
     expect(await r.number.inputValue(), 'typed number shown as (809) 913-1515').toBe(s.display);
   });
 
-  test('TC-128 - Recargas shows the payment method state', async ({ page, home }) => {
+  test('TC-128 - Recargas shows the payment method state', tagsFor('TC-128'), async ({ page, home }) => {
     void home;
     const r = await openRecharge(page);
     const none = await r.noPaymentMethod.isVisible();

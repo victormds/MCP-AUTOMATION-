@@ -4,6 +4,19 @@ Estado al 4 de diciembre de 2026.
 
 > **Pendiente de ejecución.** Los 82 casos están implementados y compilan (`tsc` y `playwright test --list`), pero **no se han ejecutado** contra el portal: durante la implementación había servicios del backend caídos y el login dejó de responder. El resultado esperado de cada caso viene de la inspección manual de la aplicación hecha el mismo día, con la cuenta de prueba y sus tres servicios. Hay que ejecutar la suite y confirmar o corregir esta tabla.
 
+## Grupos de prueba (etiquetas)
+
+Cada caso lleva etiquetas para ejecutarlo por grupo. La clasificación está en un solo archivo: `utils/tags.ts`.
+
+| Etiqueta | Grupo | Casos | Comando |
+|---|---|---|---|
+| `@regression` | Full Regression: todos los casos | 232 | `npm run test:regression` |
+| `@critical` | Critical Test: login y sesión, datos y consumos del servicio, factura, pagos, recargas, consultas principales y seguridad de la sesión | 82 | `npm run test:critical` |
+| `@smoke` | Smoke Test: la app levanta, el login funciona y el menú principal con sus datos aparece (~1 minuto) | 13 | `npm run test:smoke` |
+| `@postprod` | Post Producción: tras un despliegue, el smoke más cada pantalla cargando, la seguridad básica, los archivos y los tiempos de carga; sin mocks | 43 | `npm run test:postprod` |
+
+Un caso puede estar en varios grupos. El paso de setup (login) lleva todas las etiquetas, así que cada grupo inicia sesión primero.
+
 ## Cómo se ejecuta
 
 ```bash

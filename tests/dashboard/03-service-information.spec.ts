@@ -2,13 +2,14 @@ import { test, expect, calledFor } from '../../fixtures/mi-claro';
 import { label, type MiClaroService } from '../../utils/services';
 import { PHONE_FORMAT, parseDayMonth } from '../../utils/format';
 import { blocked, defect, expectedFailure, notApplicable, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 3 - Service information. Every check runs for every service of the account.
 
 const withPlanDetails = (services: MiClaroService[]) => services.filter((s) => s.kind !== 'prepaid');
 
 test.describe('3. Service information', () => {
-  test('TC-019 - The phone number is shown', async ({ home, services }) => {
+  test('TC-019 - The phone number is shown', tagsFor('TC-019'), async ({ home, services }) => {
     for (const s of services) {
       await test.step(label(s), async () => {
         await home.selectService(s);
@@ -19,7 +20,7 @@ test.describe('3. Service information', () => {
     }
   });
 
-  test('TC-020 - The service status is shown', async ({ home, services }) => {
+  test('TC-020 - The service status is shown', tagsFor('TC-020'), async ({ home, services }) => {
     for (const s of services) {
       await test.step(label(s), async () => {
         await home.selectService(s);
@@ -30,7 +31,7 @@ test.describe('3. Service information', () => {
     }
   });
 
-  test('TC-021 - The name of the plan is shown', async ({ home, services }) => {
+  test('TC-021 - The name of the plan is shown', tagsFor('TC-021'), async ({ home, services }) => {
     for (const s of services) {
       await test.step(label(s), async () => {
         await home.selectService(s);
@@ -40,7 +41,7 @@ test.describe('3. Service information', () => {
     }
   });
 
-  test('TC-022 - "Ver detalles del plan" opens the plan details', async ({ home, services }) => {
+  test('TC-022 - "Ver detalles del plan" opens the plan details', tagsFor('TC-022'), async ({ home, services }) => {
     const list = withPlanDetails(services);
     if (!list.length) notApplicable('No service has "Ver detalles del plan" (prepaid services do not show it).');
     expectedFailure('D-02');
@@ -60,7 +61,7 @@ test.describe('3. Service information', () => {
     }
   });
 
-  test('TC-023 - Information shown in the plan details', async ({ home, services }) => {
+  test('TC-023 - Information shown in the plan details', tagsFor('TC-023'), async ({ home, services }) => {
     const list = withPlanDetails(services);
     if (!list.length) notApplicable('No service has "Ver detalles del plan".');
     for (const s of list) {
@@ -80,7 +81,7 @@ test.describe('3. Service information', () => {
     }
   });
 
-  test('TC-024 - The cut-off date is shown with the right format', async ({ home, services, api }) => {
+  test('TC-024 - The cut-off date is shown with the right format', tagsFor('TC-024'), async ({ home, services, api }) => {
     let checked = 0;
     for (const s of services) {
       await test.step(label(s), async () => {
@@ -109,7 +110,7 @@ test.describe('3. Service information', () => {
     if (!checked) notApplicable('No service shows a cut-off date.');
   });
 
-  test('TC-025 - Going back to the main menu from the plan details', async ({ page, home, services }) => {
+  test('TC-025 - Going back to the main menu from the plan details', tagsFor('TC-025'), async ({ page, home, services }) => {
     const s = withPlanDetails(services)[0];
     if (!s) notApplicable('No service has "Ver detalles del plan".');
     await home.selectService(s);
@@ -125,7 +126,7 @@ test.describe('3. Service information', () => {
     await expect(home.lineNumber).toHaveText(s.display);
   });
 
-  test('TC-026 - The general information belongs to the selected service', async ({ home, services, api }) => {
+  test('TC-026 - The general information belongs to the selected service', tagsFor('TC-026'), async ({ home, services, api }) => {
     for (const s of services) {
       await test.step(label(s), async () => {
         await home.selectService(s);

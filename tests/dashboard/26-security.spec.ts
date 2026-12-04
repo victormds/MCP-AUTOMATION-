@@ -3,6 +3,7 @@ import type { Response } from '@playwright/test';
 import { HomePage } from '../../pages/home.page';
 import { APP_URL, PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { expectedFailure, notApplicable, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 26 - Security of the Mi Claro app, checked without attacking it:
 // response headers, caching of personal data, CORS, HTTPS, third-party
@@ -12,7 +13,7 @@ import { expectedFailure, notApplicable, observation } from '../../utils/results
 // Cookie values are never read or reported, only their attributes.
 
 test.describe('26. Security of the app', () => {
-  test('TC-194 - The app page sends the security headers', async ({ page, home }) => {
+  test('TC-194 - The app page sends the security headers', tagsFor('TC-194'), async ({ page, home }) => {
     void home;
     const doc = await page.reload();
     const h = doc!.headers();
@@ -28,7 +29,7 @@ test.describe('26. Security of the app', () => {
     expect(missing, 'every security header is sent').toEqual([]);
   });
 
-  test('TC-195 - Another site cannot show the app inside a frame (clickjacking)', async ({ page, home, context }) => {
+  test('TC-195 - Another site cannot show the app inside a frame (clickjacking)', tagsFor('TC-195'), async ({ page, home, context }) => {
     void home;
     const attacker = await context.newPage();
     try {
@@ -50,7 +51,7 @@ test.describe('26. Security of the app', () => {
     void page;
   });
 
-  test('TC-196 - Answers with personal data are not cached', async ({ page, home }) => {
+  test('TC-196 - Answers with personal data are not cached', tagsFor('TC-196'), async ({ page, home }) => {
     void home;
     const answers: { path: string; cc: string }[] = [];
     const onResponse = (r: Response) => {
@@ -69,7 +70,7 @@ test.describe('26. Security of the app', () => {
     expect(cached, 'every API answer with personal data has Cache-Control: no-store').toEqual([]);
   });
 
-  test('TC-197 - The API does not allow other sites to read it (CORS)', async ({ page, home }) => {
+  test('TC-197 - The API does not allow other sites to read it (CORS)', tagsFor('TC-197'), async ({ page, home }) => {
     void home;
     const open: string[] = [];
     const onResponse = (r: Response) => {
@@ -85,7 +86,7 @@ test.describe('26. Security of the app', () => {
     expect(open, 'no API answer open to any origin').toEqual([]);
   });
 
-  test('TC-198 - Everything is loaded over HTTPS (no mixed content)', async ({ page, home }) => {
+  test('TC-198 - Everything is loaded over HTTPS (no mixed content)', tagsFor('TC-198'), async ({ page, home }) => {
     void home;
     const insecure: string[] = [];
     page.on('request', (r) => {
@@ -96,7 +97,7 @@ test.describe('26. Security of the app', () => {
     expect(insecure, 'no request over plain HTTP').toEqual([]);
   });
 
-  test('TC-199 - Scripts from public CDNs are protected with Subresource Integrity', async ({ page, home }) => {
+  test('TC-199 - Scripts from public CDNs are protected with Subresource Integrity', tagsFor('TC-199'), async ({ page, home }) => {
     void home;
     const external = await page.evaluate(() =>
       Array.from(document.querySelectorAll('script[src], link[rel="stylesheet"][href]')).map((e) => ({
@@ -115,7 +116,7 @@ test.describe('26. Security of the app', () => {
     expect(unprotected, 'every CDN file has an integrity hash').toEqual([]);
   });
 
-  test('TC-200 - The source code maps of the app are not public', async ({ page, home }) => {
+  test('TC-200 - The source code maps of the app are not public', tagsFor('TC-200'), async ({ page, home }) => {
     void home;
     const bundles = await page.evaluate(() =>
       Array.from(document.querySelectorAll('script[src]')).map((e) => (e as HTMLScriptElement).src).filter((s) => /\/app\/.*\.js$/.test(s)),
@@ -127,7 +128,7 @@ test.describe('26. Security of the app', () => {
     }
   });
 
-  test('TC-201 - Server errors do not reveal internal details', async ({ page, home }) => {
+  test('TC-201 - Server errors do not reveal internal details', tagsFor('TC-201'), async ({ page, home }) => {
     void home;
     const errors: { path: string; body: string }[] = [];
     page.on('response', async (r) => {
@@ -147,7 +148,7 @@ test.describe('26. Security of the app', () => {
     expect([...new Set(leaks)], 'error answers are generic, without hosts, stack traces or HTML').toEqual([]);
   });
 
-  test('TC-202 - A script put in the app URL is not run', async ({ page, home }) => {
+  test('TC-202 - A script put in the app URL is not run', tagsFor('TC-202'), async ({ page, home }) => {
     void home;
     let dialogs = 0;
     page.on('dialog', async (d) => {
@@ -163,7 +164,7 @@ test.describe('26. Security of the app', () => {
     await expect(page, 'still logged in').not.toHaveURL(HomePage.loginUrl);
   });
 
-  test('TC-203 - The browser console does not show personal data', async ({ home, services, consoleLog, api }) => {
+  test('TC-203 - The browser console does not show personal data', tagsFor('TC-203'), async ({ home, services, consoleLog, api }) => {
     for (const s of services) await home.selectService(s);
     const name = String(api.account?.fullName ?? '').trim().toUpperCase();
     const leaks = consoleLog.errors.filter(
@@ -172,7 +173,7 @@ test.describe('26. Security of the app', () => {
     expect(leaks.length, 'no phone number, name or e-mail in the console').toBe(0);
   });
 
-  test('TC-204 - The session cookies are only sent to Claro and their lifetime is known', async ({ home, context }) => {
+  test('TC-204 - The session cookies are only sent to Claro and their lifetime is known', tagsFor('TC-204'), async ({ home, context }) => {
     void home;
     const cookies = await context.cookies(APP_URL);
     const session = cookies.filter((c) => /TOKEN|JWT/i.test(c.name));

@@ -1,6 +1,7 @@
 import { test, expect } from '../../fixtures/mi-claro';
 import { SideMenu } from '../../pages/side-menu.component';
 import { observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 18 - Mobile view (390 x 844, touch). The page renders its mobile
 // service list (#mobile-sidemenu) instead of the desktop one (#web-sidemenu).
@@ -8,7 +9,7 @@ import { observation } from '../../utils/results';
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 test.describe('18. Mobile view', () => {
-  test('TC-151 - The main menu loads in the mobile view with every service', async ({ page, home, services }) => {
+  test('TC-151 - The main menu loads in the mobile view with every service', tagsFor('TC-151'), async ({ page, home, services }) => {
     await expect(home.lineNumber).toBeVisible();
     const mobileList = page.locator('#mobile-sidemenu');
     await expect(page.locator('#web-sidemenu'), 'desktop list hidden').toBeHidden();
@@ -20,7 +21,7 @@ test.describe('18. Mobile view', () => {
     expect(overflow, 'no horizontal scroll').toBeLessThanOrEqual(1);
   });
 
-  test('TC-152 - The side menu opens and closes in the mobile view', async ({ page, home }) => {
+  test('TC-152 - The side menu opens and closes in the mobile view', tagsFor('TC-152'), async ({ page, home }) => {
     void home;
     const menu = new SideMenu(page);
     await menu.open();
@@ -29,7 +30,7 @@ test.describe('18. Mobile view', () => {
     expect(await menu.isOpen()).toBe(false);
   });
 
-  test('TC-153 - "Comprar Internet" is offered in the mobile usage card', async ({ page, home }) => {
+  test('TC-153 - "Comprar Internet" is offered in the mobile usage card', tagsFor('TC-153'), async ({ page, home }) => {
     await home.openUsageTab('Internet');
     const buy = home.activePanel.getByRole('button', { name: 'Comprar Internet' }).or(home.activePanel.getByRole('link', { name: 'Comprar Internet' }));
     await expect(buy.first(), '"Comprar Internet" is offered').toBeVisible();
@@ -40,7 +41,7 @@ test.describe('18. Mobile view', () => {
     void page;
   });
 
-  test('TC-154 - The mobile service list names each line like the desktop one', async ({ page, home, services }) => {
+  test('TC-154 - The mobile service list names each line like the desktop one', tagsFor('TC-154'), async ({ page, home, services }) => {
     void home;
     const names = await page.locator('#mobile-sidemenu li').allInnerTexts();
     for (const s of services) {

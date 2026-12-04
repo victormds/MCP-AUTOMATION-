@@ -3,6 +3,7 @@ import { PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { MONEY_FORMAT } from '../../utils/format';
 import { label, type MiClaroService } from '../../utils/services';
 import { notApplicable, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 21 - API contracts, checked passively: the tests read the answers
 // the app itself receives for this account while it loads (no extra request
@@ -21,7 +22,7 @@ async function loadAll(home: import('../../pages/home.page').HomePage, services:
 }
 
 test.describe('21. API contracts (passive)', () => {
-  test('TC-167 - The services API describes every line with the fields the app needs', async ({ home, api }) => {
+  test('TC-167 - The services API describes every line with the fields the app needs', tagsFor('TC-167'), async ({ home, api }) => {
     void home;
     const grouped = body(api, '/customer/subscription/grouped');
     const list: any[] = Array.isArray(grouped) ? grouped : [];
@@ -36,7 +37,7 @@ test.describe('21. API contracts (passive)', () => {
     expect(new Set(ids).size, 'no line twice').toBe(ids.length);
   });
 
-  test('TC-168 - The account API returns the user name shown on screen', async ({ home, api }) => {
+  test('TC-168 - The account API returns the user name shown on screen', tagsFor('TC-168'), async ({ home, api }) => {
     const account = api.account;
     expect(account, 'account answered').toBeTruthy();
     expect(String(account.fullName ?? '').trim(), 'fullName present').not.toBe('');
@@ -44,7 +45,7 @@ test.describe('21. API contracts (passive)', () => {
     expect(shown.normalize('NFD').replace(/[̀-ͯ]/g, '')).toBe(String(account.fullName).replace(/\s+/g, ' ').trim().toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, ''));
   });
 
-  test('TC-169 - The billing API amounts and dates are consistent', async ({ home, services, api }) => {
+  test('TC-169 - The billing API amounts and dates are consistent', tagsFor('TC-169'), async ({ home, services, api }) => {
     const billed = services.filter((s) => s.kind !== 'prepaid');
     if (!billed.length) notApplicable('The account has no billed service.');
     for (const s of billed) {
@@ -66,7 +67,7 @@ test.describe('21. API contracts (passive)', () => {
     }
   });
 
-  test('TC-170 - The usage APIs add up: consumed + available = total for every limited block', async ({ home, services, api }) => {
+  test('TC-170 - The usage APIs add up: consumed + available = total for every limited block', tagsFor('TC-170'), async ({ home, services, api }) => {
     test.setTimeout(3 * 60_000);
     await loadAll(home, services);
     let checked = 0;
@@ -89,7 +90,7 @@ test.describe('21. API contracts (passive)', () => {
     if (!checked) notApplicable('No limited usage block was returned.');
   });
 
-  test('TC-171 - Every API call of the main menu answers within the page load limit', async ({ home, services, api }) => {
+  test('TC-171 - Every API call of the main menu answers within the page load limit', tagsFor('TC-171'), async ({ home, services, api }) => {
     test.setTimeout(3 * 60_000);
     await loadAll(home, services);
     expect(api.timings.length, 'API calls measured').toBeGreaterThan(0);

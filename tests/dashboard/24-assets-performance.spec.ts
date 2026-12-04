@@ -4,6 +4,7 @@ import { HomePage } from '../../pages/home.page';
 import { CONSULTAS_OPTIONS, SIDE_MENU_OPTIONS } from '../../pages/side-menu.component';
 import { APP_URL, PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { expectedFailure, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 24 - Assets and performance of each screen: files that do not load
 // (images, scripts, styles, fonts) and the Core Web Vitals the browser
@@ -64,7 +65,7 @@ async function webVitals(page: Page): Promise<{ lcp: number; cls: number }> {
 }
 
 test.describe('24. Assets and performance', () => {
-  test('TC-188 - Every screen loads its images, scripts, styles and fonts', async ({ page, home }) => {
+  test('TC-188 - Every screen loads its images, scripts, styles and fonts', tagsFor('TC-188'), async ({ page, home }) => {
     test.setTimeout(6 * 60_000);
     void home;
     const ownBroken: string[] = [];
@@ -85,7 +86,7 @@ test.describe('24. Assets and performance', () => {
     expect(ownBroken, 'no Mi Claro file fails to load').toEqual([]);
   });
 
-  test('TC-189 - Every screen paints its main content in time and does not jump (Core Web Vitals)', async ({ page, home }) => {
+  test('TC-189 - Every screen paints its main content in time and does not jump (Core Web Vitals)', tagsFor('TC-189'), async ({ page, home }) => {
     test.setTimeout(6 * 60_000);
     void home;
     const rows: string[] = [];
@@ -108,7 +109,7 @@ test.describe('24. Assets and performance', () => {
     expect(broken, `no screen clearly broken (LCP > ${LCP_BROKEN_MS / 1000} s or CLS > ${CLS_BROKEN})`).toEqual([]);
   });
 
-  test('TC-191 - "Solicitudes" paints its content in time', async ({ page, home }) => {
+  test('TC-191 - "Solicitudes" paints its content in time', tagsFor('TC-191'), async ({ page, home }) => {
     void home;
     const s = SCREENS.find((x) => x.name === 'Solicitudes')!;
     await load(page, s.path);
@@ -118,7 +119,7 @@ test.describe('24. Assets and performance', () => {
     expect(lcp, `LCP under ${LCP_POOR_MS / 1000} s`).toBeLessThanOrEqual(LCP_POOR_MS);
   });
 
-  test('TC-190 - The app does not keep personal data in the URL or in local storage', async ({ page, home, services, api }) => {
+  test('TC-190 - The app does not keep personal data in the URL or in local storage', tagsFor('TC-190'), async ({ page, home, services, api }) => {
     void home;
     const name = String(api.account?.fullName ?? '').trim();
     const storage = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));

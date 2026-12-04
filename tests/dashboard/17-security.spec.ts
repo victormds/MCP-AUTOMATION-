@@ -5,6 +5,7 @@ import { CONSULTAS_OPTIONS, SIDE_MENU_OPTIONS } from '../../pages/side-menu.comp
 import { openScreen } from '../../pages/screen';
 import { APP_URL, PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { expectedFailure, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 17 - Security and session: every protected screen needs a session,
 // and each screen keeps its state when reloaded.
@@ -13,7 +14,7 @@ const SCREENS = [...SIDE_MENU_OPTIONS, ...CONSULTAS_OPTIONS];
 const PROTECTED = [...SCREENS.map((d) => d.path), '#/Mis-tarjetas'];
 
 test.describe('17. Security and session', () => {
-  test('TC-146 - Every protected screen sends a visitor without a session to the login page', async ({ browser }) => {
+  test('TC-146 - Every protected screen sends a visitor without a session to the login page', tagsFor('TC-146'), async ({ browser }) => {
     test.setTimeout(5 * 60_000);
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const page = await context.newPage();
@@ -31,7 +32,7 @@ test.describe('17. Security and session', () => {
     }
   });
 
-  test('TC-147 - Each screen keeps its content and the session after a reload', async ({ page, home }) => {
+  test('TC-147 - Each screen keeps its content and the session after a reload', tagsFor('TC-147'), async ({ page, home }) => {
     test.setTimeout(5 * 60_000);
     void home;
     for (const dest of SCREENS) {
@@ -46,7 +47,7 @@ test.describe('17. Security and session', () => {
     }
   });
 
-  test('TC-148 - The session survives closing the tab and opening the app again', async ({ page, home, context }) => {
+  test('TC-148 - The session survives closing the tab and opening the app again', tagsFor('TC-148'), async ({ page, home, context }) => {
     void home;
     const second = await context.newPage();
     await page.close();
@@ -56,7 +57,7 @@ test.describe('17. Security and session', () => {
     await expect(again.userName).toBeVisible();
   });
 
-  test('TC-149 - The session cookies are sent only over HTTPS', async ({ page, home, context }) => {
+  test('TC-149 - The session cookies are sent only over HTTPS', tagsFor('TC-149'), async ({ page, home, context }) => {
     void home;
     void page;
     // Only cookie names are reported, never their values.
@@ -72,7 +73,7 @@ test.describe('17. Security and session', () => {
     expect(insecure, 'every session cookie has the Secure flag').toEqual([]);
   });
 
-  test('TC-150 - An unknown route inside the app does not show account data from a broken page', async ({ page, home }) => {
+  test('TC-150 - An unknown route inside the app does not show account data from a broken page', tagsFor('TC-150'), async ({ page, home }) => {
     void home;
     await page.goto(`${APP_URL}#/Ruta-Inexistente-QA`);
     await page.reload();

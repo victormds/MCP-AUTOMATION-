@@ -4,6 +4,7 @@ import { HomePage } from '../../pages/home.page';
 import { CONSULTAS_OPTIONS, SIDE_MENU_OPTIONS, SideMenu, type MenuDestination } from '../../pages/side-menu.component';
 import { APP_URL, PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { defect, expectedFailure, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 10 - Side menu (hamburger) navigation.
 // Opening the menu, seeing its options and closing it with a click outside are
@@ -93,7 +94,7 @@ const ALL = [
 ];
 
 test.describe('10. Side menu navigation', () => {
-  test('TC-083 - The hamburger menu button is shown', async ({ page, home }) => {
+  test('TC-083 - The hamburger menu button is shown', tagsFor('TC-083'), async ({ page, home }) => {
     const menu = new SideMenu(page);
     await expect(menu.button).toBeVisible();
     await expect(menu.button).toBeEnabled();
@@ -105,7 +106,7 @@ test.describe('10. Side menu navigation', () => {
     await expect(home.banner).toBeVisible();
   });
 
-  test('TC-084 - Opening and closing the menu repeatedly', async ({ page, home }) => {
+  test('TC-084 - Opening and closing the menu repeatedly', tagsFor('TC-084'), async ({ page, home }) => {
     const menu = new SideMenu(page);
     for (let i = 1; i <= 5; i++) {
       await test.step(`Cycle ${i}`, async () => {
@@ -121,7 +122,7 @@ test.describe('10. Side menu navigation', () => {
   // TC-085 to TC-091: each main option opens its screen.
   const mainIds = ['TC-085', 'TC-086', 'TC-087', 'TC-088', 'TC-089', 'TC-090', 'TC-091'];
   SIDE_MENU_OPTIONS.forEach((dest, i) => {
-    test(`${mainIds[i]} - Navigating to "${dest.name}"`, async ({ page, home }) => {
+    test(`${mainIds[i]} - Navigating to "${dest.name}"`, tagsFor(mainIds[i]), async ({ page, home }) => {
       void home;
       if (dest === MY_SERVICES) {
         // Start elsewhere so the navigation actually changes the screen.
@@ -133,7 +134,7 @@ test.describe('10. Side menu navigation', () => {
     });
   });
 
-  test('TC-092 - Opening the "Consultas" submenu', async ({ page, home }) => {
+  test('TC-092 - Opening the "Consultas" submenu', tagsFor('TC-092'), async ({ page, home }) => {
     void home;
     const menu = new SideMenu(page);
     await menu.open();
@@ -151,13 +152,13 @@ test.describe('10. Side menu navigation', () => {
   // TC-093 to TC-097: each Consultas option opens its screen.
   const consultasIds = ['TC-093', 'TC-094', 'TC-095', 'TC-096', 'TC-097'];
   CONSULTAS_OPTIONS.forEach((dest, i) => {
-    test(`${consultasIds[i]} - Navigating to "Consultas > ${dest.name}"`, async ({ page, home }) => {
+    test(`${consultasIds[i]} - Navigating to "Consultas > ${dest.name}"`, tagsFor(consultasIds[i]), async ({ page, home }) => {
       void home;
       await goByConsultas(page, dest);
     });
   });
 
-  test('TC-098 - Going back from the "Consultas" submenu to the main menu', async ({ page, home }) => {
+  test('TC-098 - Going back from the "Consultas" submenu to the main menu', tagsFor('TC-098'), async ({ page, home }) => {
     void home;
     const menu = new SideMenu(page);
     expectedFailure('D-08');
@@ -169,7 +170,7 @@ test.describe('10. Side menu navigation', () => {
     await expect(menu.consultasBack).toHaveCount(0);
   });
 
-  test('TC-099 - The current option is highlighted, when it applies', async ({ page, home }) => {
+  test('TC-099 - The current option is highlighted, when it applies', tagsFor('TC-099'), async ({ page, home }) => {
     test.setTimeout(WALK_TIMEOUT);
     void home;
     const menu = new SideMenu(page);
@@ -196,7 +197,7 @@ test.describe('10. Side menu navigation', () => {
     });
   });
 
-  test('TC-100 - The menu opens again after moving to another section', async ({ page, home }) => {
+  test('TC-100 - The menu opens again after moving to another section', tagsFor('TC-100'), async ({ page, home }) => {
     test.setTimeout(WALK_TIMEOUT);
     void home;
     // "Mis servicios" is left out: going back to it leaves a blank page (D-09, TC-085).
@@ -210,13 +211,13 @@ test.describe('10. Side menu navigation', () => {
     });
   });
 
-  test('TC-101 - Moving through every menu option in a row', async ({ page, home }) => {
+  test('TC-101 - Moving through every menu option in a row', tagsFor('TC-101'), async ({ page, home }) => {
     test.setTimeout(WALK_TIMEOUT);
     void home;
     await eachSoft(page, ALL, (x) => x.label, ({ d, go }) => go(page, d));
   });
 
-  test('TC-102 - Going back to "Mis servicios" from every section', async ({ page, home, services }) => {
+  test('TC-102 - Going back to "Mis servicios" from every section', tagsFor('TC-102'), async ({ page, home, services }) => {
     test.setTimeout(WALK_TIMEOUT);
     // Every step goes back to "Mis servicios", which leaves a blank page (D-09).
     expectedFailure('D-09');
@@ -228,7 +229,7 @@ test.describe('10. Side menu navigation', () => {
     });
   });
 
-  test('TC-103 - The session stays active while navigating', async ({ page, home, api }) => {
+  test('TC-103 - The session stays active while navigating', tagsFor('TC-103'), async ({ page, home, api }) => {
     test.setTimeout(WALK_TIMEOUT);
     await eachSoft(page, ALL, (x) => x.label, async ({ d, go, label }) => {
       await go(page, d);
@@ -247,7 +248,7 @@ test.describe('10. Side menu navigation', () => {
     await expect(page).toHaveURL(HomePage.url);
   });
 
-  test('TC-104 - No critical errors while navigating the menu', async ({ page, home, consoleLog, api }) => {
+  test('TC-104 - No critical errors while navigating the menu', tagsFor('TC-104'), async ({ page, home, consoleLog, api }) => {
     test.setTimeout(WALK_TIMEOUT);
     void home;
     // Errors already there when the home page loads belong to TC-082 (D-01);

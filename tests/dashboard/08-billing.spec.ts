@@ -3,6 +3,7 @@ import { label, type MiClaroService } from '../../utils/services';
 import { MONEY_FORMAT } from '../../utils/format';
 import { blocked, expectedFailure, notApplicable } from '../../utils/results';
 import type { ApiData } from '../../fixtures/mi-claro';
+import { tagsFor } from '../../utils/tags';
 
 // Section 8 - Billing. Whether a service owes money is read from
 // the billing API (billingBalance / pastDueAmount), not assumed.
@@ -16,7 +17,7 @@ function debt(api: ApiData, s: MiClaroService): { balance: number; pastDue: numb
 }
 
 test.describe('8. Billing', () => {
-  test('TC-065 - The "Factura" (bill) section is shown', async ({ home, services }) => {
+  test('TC-065 - The "Factura" (bill) section is shown', tagsFor('TC-065'), async ({ home, services }) => {
     const list = billed(services);
     if (!list.length) notApplicable('The account only has prepaid services.');
     for (const s of list) {
@@ -29,7 +30,7 @@ test.describe('8. Billing', () => {
     }
   });
 
-  test('TC-066 - Message "¡Tu servicio está al día!" (up to date) for services without debt', async ({ home, services, api }) => {
+  test('TC-066 - Message "¡Tu servicio está al día!" (up to date) for services without debt', tagsFor('TC-066'), async ({ home, services, api }) => {
     let found = 0;
     for (const s of billed(services)) {
       await home.selectService(s);
@@ -41,7 +42,7 @@ test.describe('8. Billing', () => {
     if (!found) notApplicable('No service is free of debt according to the billing API.');
   });
 
-  test('TC-067 - Visual indicator of an up-to-date service', async ({ home, services, api }) => {
+  test('TC-067 - Visual indicator of an up-to-date service', tagsFor('TC-067'), async ({ home, services, api }) => {
     let found = 0;
     for (const s of billed(services)) {
       await home.selectService(s);
@@ -56,7 +57,7 @@ test.describe('8. Billing', () => {
     if (!found) notApplicable('No service is up to date according to the billing API.');
   });
 
-  test('TC-068 - Information of a service with a pending bill', async ({ home, services, api }) => {
+  test('TC-068 - Information of a service with a pending bill', tagsFor('TC-068'), async ({ home, services, api }) => {
     for (const s of billed(services)) await home.selectService(s);
     const pending = billed(services).filter((s) => (debt(api, s)?.balance ?? 0) > 0);
     if (!pending.length) blocked('No service of the account has a pending bill; an account with debt is needed to check this case.');
@@ -66,7 +67,7 @@ test.describe('8. Billing', () => {
     }
   });
 
-  test('TC-069 - The amount due is shown', async ({ home, services, api }) => {
+  test('TC-069 - The amount due is shown', tagsFor('TC-069'), async ({ home, services, api }) => {
     for (const s of billed(services)) await home.selectService(s);
     const pending = billed(services).filter((s) => (debt(api, s)?.balance ?? 0) > 0);
     if (!pending.length) blocked('No service of the account has an amount due; an account with debt is needed.');
@@ -77,7 +78,7 @@ test.describe('8. Billing', () => {
     }
   });
 
-  test('TC-070 - Money format of the balances', async ({ home, services }) => {
+  test('TC-070 - Money format of the balances', tagsFor('TC-070'), async ({ home, services }) => {
     let checked = 0;
     for (const s of services) {
       await test.step(label(s), async () => {
@@ -93,7 +94,7 @@ test.describe('8. Billing', () => {
     if (!checked) blocked('No service shows amounts in the billing or balance section.');
   });
 
-  test('TC-071 - Information of a service with an overdue bill', async ({ home, services, api }) => {
+  test('TC-071 - Information of a service with an overdue bill', tagsFor('TC-071'), async ({ home, services, api }) => {
     for (const s of billed(services)) await home.selectService(s);
     const overdue = billed(services).filter((s) => (debt(api, s)?.pastDue ?? 0) > 0);
     if (!overdue.length) blocked('No service of the account has an overdue bill; an account with overdue debt is needed.');
@@ -103,7 +104,7 @@ test.describe('8. Billing', () => {
     }
   });
 
-  test('TC-072 - The "Factura" section for prepaid services', async ({ home, services }) => {
+  test('TC-072 - The "Factura" section for prepaid services', tagsFor('TC-072'), async ({ home, services }) => {
     const prepaid = services.filter((s) => s.kind === 'prepaid');
     if (!prepaid.length) notApplicable('The account has no prepaid services.');
     for (const s of prepaid) {
@@ -121,7 +122,7 @@ test.describe('8. Billing', () => {
     }
   });
 
-  test('TC-073 - Billing updates when switching service', async ({ home, services, api }) => {
+  test('TC-073 - Billing updates when switching service', tagsFor('TC-073'), async ({ home, services, api }) => {
     if (services.length < 2) notApplicable('The account has a single service.');
     expectedFailure('D-07'); // going back to the default service
     const first = new Map<string, string>();

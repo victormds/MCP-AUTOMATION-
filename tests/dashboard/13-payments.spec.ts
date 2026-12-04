@@ -5,6 +5,7 @@ import { openScreen } from '../../pages/screen';
 import { PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { MONEY_FORMAT } from '../../utils/format';
 import { notApplicable, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 13 - Payments screen (Pagos). Lines are selected and unselected to
 // check the summary; "Pagar" is never pressed.
@@ -19,7 +20,7 @@ async function openPayments(page: import('@playwright/test').Page): Promise<Paym
 }
 
 test.describe('13. Payments', () => {
-  test('TC-119 - "Mis servicios" in Pagos matches what the account owes', async ({ page, home, services, api }) => {
+  test('TC-119 - "Mis servicios" in Pagos matches what the account owes', tagsFor('TC-119'), async ({ page, home, services, api }) => {
     void home;
     // The billing data of every billed service, read from the API.
     const billed = services.filter((s) => s.kind !== 'prepaid');
@@ -34,7 +35,7 @@ test.describe('13. Payments', () => {
     }
   });
 
-  test('TC-120 - Selecting a third-party line updates the counter and the total', async ({ page, home }) => {
+  test('TC-120 - Selecting a third-party line updates the counter and the total', tagsFor('TC-120'), async ({ page, home }) => {
     void home;
     const pay = await openPayments(page);
     await pay.thirdPartyTab.click();
@@ -54,7 +55,7 @@ test.describe('13. Payments', () => {
     expect(await pay.total(), 'unselected again: total back to $0.00').toBe('$0.00');
   });
 
-  test('TC-121 - "Seleccionar todo" selects every line and "Deseleccionar todo" clears them', async ({ page, home }) => {
+  test('TC-121 - "Seleccionar todo" selects every line and "Deseleccionar todo" clears them', tagsFor('TC-121'), async ({ page, home }) => {
     void home;
     const pay = await openPayments(page);
     await pay.thirdPartyTab.click();
@@ -69,7 +70,7 @@ test.describe('13. Payments', () => {
     expect(await pay.total()).toBe('$0.00');
   });
 
-  test('TC-122 - The payment method in Pagos is one of the saved cards', async ({ page, home }) => {
+  test('TC-122 - The payment method in Pagos is one of the saved cards', tagsFor('TC-122'), async ({ page, home }) => {
     const pay = await openPayments(page);
     const last4 = await pay.paymentMethodLast4();
     if (!last4) notApplicable('Pagos shows no payment method.');

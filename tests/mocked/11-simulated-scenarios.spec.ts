@@ -17,6 +17,7 @@ import { notApplicable, observation, simulated } from '../../utils/results';
 import { readSummary } from '../dashboard/helpers';
 import type { HomePage } from '../../pages/home.page';
 import type { MiClaroService } from '../../utils/services';
+import { tagsFor } from '../../utils/tags';
 
 // Section 11 - Simulated scenarios (API mocks). Scenarios the test account
 // cannot provide today: debt, used-up balances, Internet available, a
@@ -39,7 +40,7 @@ function shown(home: HomePage, services: MiClaroService[]): MiClaroService {
 }
 
 test.describe('11. Simulated scenarios (API mocks)', () => {
-  test('TC-105 - A service with a pending bill is not shown as up to date (simulates TC-068)', async ({ page }) => {
+  test('TC-105 - A service with a pending bill is not shown as up to date (simulates TC-068)', tagsFor('TC-105'), async ({ page }) => {
     simulated(`mcpbilling/api/info: billingBalance = ${money(DEBT)}, pastDueAmount = 0.`);
     await patchApi(page, ENDPOINT.billing, withDebt(DEBT));
     const { home, services } = await openHome(page);
@@ -50,7 +51,7 @@ test.describe('11. Simulated scenarios (API mocks)', () => {
     await expect(home.upToDateImage).toHaveCount(0);
   });
 
-  test('TC-106 - The amount due is shown (simulates TC-069)', async ({ page }) => {
+  test('TC-106 - The amount due is shown (simulates TC-069)', tagsFor('TC-106'), async ({ page }) => {
     simulated(`mcpbilling/api/info: billingBalance = ${money(DEBT)}.`);
     await patchApi(page, ENDPOINT.billing, withDebt(DEBT));
     const { home, services } = await openHome(page);
@@ -60,7 +61,7 @@ test.describe('11. Simulated scenarios (API mocks)', () => {
     observation(`Bill section with debt: "${(await home.billingPane.innerText()).replace(/\s+/g, ' ').trim()}"`);
   });
 
-  test('TC-107 - A service with an overdue bill is not shown as up to date (simulates TC-071)', async ({ page }) => {
+  test('TC-107 - A service with an overdue bill is not shown as up to date (simulates TC-071)', tagsFor('TC-107'), async ({ page }) => {
     simulated(`mcpbilling/api/info: billingBalance = ${money(DEBT)}, pastDueAmount = ${money(PAST_DUE)}.`);
     await patchApi(page, ENDPOINT.billing, withDebt(DEBT, PAST_DUE));
     const { home, services } = await openHome(page);
@@ -71,7 +72,7 @@ test.describe('11. Simulated scenarios (API mocks)', () => {
     observation(`Bill section with an overdue bill: "${(await home.billingPane.innerText()).replace(/\s+/g, ' ').trim()}"`);
   });
 
-  test('TC-108 - Balance when there is Internet available (simulates TC-035)', async ({ page }) => {
+  test('TC-108 - Balance when there is Internet available (simulates TC-035)', tagsFor('TC-108'), async ({ page }) => {
     simulated('mcpinternet/api/consumption/internet: half of every limited package is available.');
     await patchApi(page, ENDPOINT.internet, internetHalfAvailable);
     const { home, services } = await openHome(page);
@@ -86,7 +87,7 @@ test.describe('11. Simulated scenarios (API mocks)', () => {
     observation(`Internet figures: Total ${summary.total.raw} ${summary.total.unit}, Consumido ${summary.used.raw} ${summary.used.unit}, Disponible ${summary.available.raw} ${summary.available.unit}.`);
   });
 
-  test('TC-109 - Used-up minutes are shown (simulates TC-049)', async ({ page }) => {
+  test('TC-109 - Used-up minutes are shown (simulates TC-049)', tagsFor('TC-109'), async ({ page }) => {
     simulated('mcpvoice/api/consumption/voice: every limited minutes block has consumed = total, available = 0.');
     await patchApi(page, ENDPOINT.voice, minutesUsedUp);
     const { home, services } = await openHome(page);
@@ -99,7 +100,7 @@ test.describe('11. Simulated scenarios (API mocks)', () => {
     expect(summary!.used.value, `${label(s)}: everything was used`).toBe(summary!.total.value);
   });
 
-  test('TC-110 - Used-up SMS are shown (simulates TC-057)', async ({ page }) => {
+  test('TC-110 - Used-up SMS are shown (simulates TC-057)', tagsFor('TC-110'), async ({ page }) => {
     simulated('mcpvoice/api/consumption/voice: every limited SMS block has consumed = total, available = 0.');
     await patchApi(page, ENDPOINT.voice, smsUsedUp);
     const { home, services } = await openHome(page);
@@ -112,7 +113,7 @@ test.describe('11. Simulated scenarios (API mocks)', () => {
     expect(summary!.used.value, `${label(s)}: everything was used`).toBe(summary!.total.value);
   });
 
-  test('TC-111 - Information for a service not eligible for Cambiazo (simulates TC-063)', async ({ page }) => {
+  test('TC-111 - Information for a service not eligible for Cambiazo (simulates TC-063)', tagsFor('TC-111'), async ({ page }) => {
     simulated('mcpsubscription/api/cambiazo: apply = false and the Cambiazo dates in the future.');
     await patchApi(page, ENDPOINT.cambiazo, cambiazoNotEligible);
     const { home, services } = await openHome(page);
@@ -125,7 +126,7 @@ test.describe('11. Simulated scenarios (API mocks)', () => {
     await expect(home.cambiazoSection.getByText('Aplicas para Cambiazo'), `${label(s)}: not shown as eligible`).toHaveCount(0);
   });
 
-  test('TC-113 - Information shown in the plan details (simulates TC-023, blocked by D-02)', async ({ page }) => {
+  test('TC-113 - Information shown in the plan details (simulates TC-023, blocked by D-02)', tagsFor('TC-113'), async ({ page }) => {
     simulated('mcpinternet/api/packets/summation answers 200 with { offers: [] } (D-01 out of the way, so D-02 does not block).');
     await answerApi(page, ENDPOINT.summation, 200, { offers: [] });
     const { home, services } = await openHome(page);
@@ -142,7 +143,7 @@ test.describe('11. Simulated scenarios (API mocks)', () => {
     }
   });
 
-  test('TC-114 - Going back to the main menu from the plan details (simulates TC-025, blocked by D-02)', async ({ page }) => {
+  test('TC-114 - Going back to the main menu from the plan details (simulates TC-025, blocked by D-02)', tagsFor('TC-114'), async ({ page }) => {
     simulated('mcpinternet/api/packets/summation answers 200 with { offers: [] } (D-01 out of the way, so D-02 does not block).');
     await answerApi(page, ENDPOINT.summation, 200, { offers: [] });
     const { home, services } = await openHome(page);
@@ -160,7 +161,7 @@ test.describe('11. Simulated scenarios (API mocks)', () => {
     await expect(home.lineNumber).toHaveText(s.display);
   });
 
-  test('TC-112 - Diagnostic: defects D-02, D-07, D-08 and D-09 when packets/summation answers', async ({ page, consoleLog }) => {
+  test('TC-112 - Diagnostic: defects D-02, D-07, D-08 and D-09 when packets/summation answers', tagsFor('TC-112'), async ({ page, consoleLog }) => {
     test.setTimeout(3 * 60_000);
     // Not a pass/fail case: it tells the Mi Claro team whether the 500 of
     // D-01 is the cause of the other defects. The answer is in the notes.

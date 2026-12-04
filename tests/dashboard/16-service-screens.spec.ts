@@ -5,6 +5,7 @@ import { PaymentsPage } from '../../pages/payments.page';
 import { openScreen } from '../../pages/screen';
 import { PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { expectedFailure, notApplicable, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 16 - Service screens: fault report creation, Roaming, buying
 // Internet from the menu and third-party services. Nothing is sent: no fault
@@ -14,7 +15,7 @@ import { expectedFailure, notApplicable, observation } from '../../utils/results
 const mobile = (kind: string) => kind !== 'multiplan';
 
 test.describe('16. Service screens', () => {
-  test('TC-139 - "+ Crear reporte de avería" opens the creation page without sending anything', async ({ page, home }) => {
+  test('TC-139 - "+ Crear reporte de avería" opens the creation page without sending anything', tagsFor('TC-139'), async ({ page, home }) => {
     void home;
     await openScreen(page, FaultsPage.path);
     const f = new FaultsPage(page);
@@ -29,7 +30,7 @@ test.describe('16. Service screens', () => {
     await expect(f.heading).toBeVisible();
   });
 
-  test('TC-140 - Roaming offers the mobile lines of the account', async ({ page, home, services }) => {
+  test('TC-140 - Roaming offers the mobile lines of the account', tagsFor('TC-140'), async ({ page, home, services }) => {
     void home;
     await openScreen(page, RoamingPage.path);
     const r = new RoamingPage(page);
@@ -38,7 +39,7 @@ test.describe('16. Service screens', () => {
     expect([...offered].sort(), 'mobile lines only (no Multiplan)').toEqual([...expected].sort());
   });
 
-  test('TC-141 - Choosing a line shows its roaming settings (read only)', async ({ page, home, services }) => {
+  test('TC-141 - Choosing a line shows its roaming settings (read only)', tagsFor('TC-141'), async ({ page, home, services }) => {
     void home;
     const s = services.find((x) => mobile(x.kind));
     if (!s) notApplicable('The account has no mobile line.');
@@ -55,7 +56,7 @@ test.describe('16. Service screens', () => {
     await expect(r.includedCountries).toBeVisible();
   });
 
-  test('TC-142 - The roaming prices and terms links open their Claro content', async ({ page, home }) => {
+  test('TC-142 - The roaming prices and terms links open their Claro content', tagsFor('TC-142'), async ({ page, home }) => {
     void home;
     await openScreen(page, RoamingPage.path);
     const r = new RoamingPage(page);
@@ -81,7 +82,7 @@ test.describe('16. Service screens', () => {
     });
   });
 
-  test('TC-143 - "Comprar Internet" from the menu: choose a line, see package types, leave without buying', async ({ page, home, services }) => {
+  test('TC-143 - "Comprar Internet" from the menu: choose a line, see package types, leave without buying', tagsFor('TC-143'), async ({ page, home, services }) => {
     void home;
     await openScreen(page, BuyInternetPage.path);
     const b = new BuyInternetPage(page);
@@ -100,7 +101,7 @@ test.describe('16. Service screens', () => {
     await expect(page).not.toHaveURL(BuyInternetPage.packagesUrl);
   });
 
-  test('TC-144 - "Servicios de tercero" shows the due date and amount of each third-party line', async ({ page, home }) => {
+  test('TC-144 - "Servicios de tercero" shows the due date and amount of each third-party line', tagsFor('TC-144'), async ({ page, home }) => {
     void home;
     await openScreen(page, ThirdPartyPage.path);
     const t = new ThirdPartyPage(page);
@@ -119,7 +120,7 @@ test.describe('16. Service screens', () => {
     observation(`Pagos shows these third-party amounts: ${(await pay.lineAmounts()).join(', ') || 'none'}.`);
   });
 
-  test('TC-145 - The add third-party form needs every field before it can be sent', async ({ page, home }) => {
+  test('TC-145 - The add third-party form needs every field before it can be sent', tagsFor('TC-145'), async ({ page, home }) => {
     void home;
     await openScreen(page, ThirdPartyPage.path);
     const t = new ThirdPartyPage(page);

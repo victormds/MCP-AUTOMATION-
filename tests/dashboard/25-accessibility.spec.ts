@@ -5,6 +5,7 @@ import { LoginPage } from '../../pages/login.page';
 import { openScreen } from '../../pages/screen';
 import { SSO_URL, PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 25 - Accessibility (WCAG 2.1 A and AA) with axe-core, on the login
 // page and every screen. Every rule broken is recorded with how many
@@ -23,7 +24,7 @@ async function audit(page: import('@playwright/test').Page): Promise<Finding[]> 
 const summary = (f: Finding[]) => f.map((x) => `${x.rule} (${x.impact}, ${x.count})`).join(', ');
 
 test.describe('25. Accessibility (WCAG 2.1 AA, axe-core)', () => {
-  test('TC-192 - Accessibility audit of the login page', async ({ browser }) => {
+  test('TC-192 - Accessibility audit of the login page', tagsFor('TC-192'), async ({ browser }) => {
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, baseURL: SSO_URL });
     const page = await context.newPage();
     try {
@@ -37,7 +38,7 @@ test.describe('25. Accessibility (WCAG 2.1 AA, axe-core)', () => {
     }
   });
 
-  test('TC-193 - Accessibility audit of every Mi Claro screen', async ({ page, home }) => {
+  test('TC-193 - Accessibility audit of every Mi Claro screen', tagsFor('TC-193'), async ({ page, home }) => {
     test.setTimeout(8 * 60_000);
     void home;
     const screens = [

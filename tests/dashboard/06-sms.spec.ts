@@ -3,6 +3,7 @@ import { label } from '../../utils/services';
 import { INTEGER_FORMAT } from '../../utils/format';
 import { expectedFailure, notApplicable } from '../../utils/results';
 import { expectDetailsAddUp, expectTabFollowsService, forEachServiceWithTab, readSummary } from './helpers';
+import { tagsFor } from '../../utils/tags';
 
 // Section 6 - SMS usage. Runs on every service that has the SMS tab.
 
@@ -10,7 +11,7 @@ const TAB = 'SMS';
 const UNIT = 'SMS';
 
 test.describe('6. SMS usage', () => {
-  test('TC-052 - Selecting the SMS tab', async ({ home, services }) => {
+  test('TC-052 - Selecting the SMS tab', tagsFor('TC-052'), async ({ home, services }) => {
     const visited = await forEachServiceWithTab(home, services, TAB, async () => {
       await expect(home.usageTab(TAB)).toHaveClass(/\bactive\b/);
       await expect(home.activeUsageTab).toHaveCount(1);
@@ -24,7 +25,7 @@ test.describe('6. SMS usage', () => {
     ['TC-054', 'used', 'SMS used'],
     ['TC-055', 'available', 'SMS available'],
   ] as const) {
-    test(`${id} - The ${name} are shown`, async ({ home, services }) => {
+    test(`${id} - The ${name} are shown`, tagsFor(id), async ({ home, services }) => {
       const visited = await forEachServiceWithTab(home, services, TAB, async (s) => {
         const summary = await readSummary(home);
         expect(summary, `${label(s)}: SMS shows Total / Consumido / Disponible`).not.toBeNull();
@@ -35,7 +36,7 @@ test.describe('6. SMS usage', () => {
     });
   }
 
-  test('TC-056 - SMS balances are consistent', async ({ home, services }) => {
+  test('TC-056 - SMS balances are consistent', tagsFor('TC-056'), async ({ home, services }) => {
     expectedFailure('D-04');
     const visited = await forEachServiceWithTab(home, services, TAB, async (s) => {
       const summary = (await readSummary(home))!;
@@ -47,7 +48,7 @@ test.describe('6. SMS usage', () => {
     if (!visited.length) notApplicable('No service has the SMS tab.');
   });
 
-  test('TC-057 - Used-up SMS are shown', async ({ home, services }) => {
+  test('TC-057 - Used-up SMS are shown', tagsFor('TC-057'), async ({ home, services }) => {
     let found = 0;
     await forEachServiceWithTab(home, services, TAB, async (s) => {
       const summary = (await readSummary(home))!;
@@ -58,7 +59,7 @@ test.describe('6. SMS usage', () => {
     if (!found) notApplicable('No service has its SMS used up right now.');
   });
 
-  test('TC-058 - Format of the SMS amounts', async ({ home, services }) => {
+  test('TC-058 - Format of the SMS amounts', tagsFor('TC-058'), async ({ home, services }) => {
     const visited = await forEachServiceWithTab(home, services, TAB, async (s) => {
       const summary = (await readSummary(home))!;
       for (const q of [summary.total, summary.used, summary.available]) {
@@ -75,7 +76,7 @@ test.describe('6. SMS usage', () => {
     if (!visited.length) notApplicable('No service has the SMS tab.');
   });
 
-  test('TC-059 - SMS update when switching service', async ({ home, services }) => {
+  test('TC-059 - SMS update when switching service', tagsFor('TC-059'), async ({ home, services }) => {
     const withSms = await forEachServiceWithTab(home, services, TAB, async () => {});
     if (!withSms.length) notApplicable('No service has the SMS tab.');
     // The SMS figures stay with their service when moving to services without SMS and back.

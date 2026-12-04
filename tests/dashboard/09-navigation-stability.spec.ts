@@ -4,11 +4,12 @@ import { LoginPage } from '../../pages/login.page';
 import { label } from '../../utils/services';
 import { authFile } from '../../utils/auth';
 import { defect, expectedFailure, notApplicable, observation, simulated } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 9 - Navigation and stability.
 
 test.describe('9. Navigation and stability', () => {
-  test('TC-074 - Moving repeatedly between the Internet, Minutos, SMS and Cambiazo tabs', async ({ home, services }) => {
+  test('TC-074 - Moving repeatedly between the Internet, Minutos, SMS and Cambiazo tabs', tagsFor('TC-074'), async ({ home, services }) => {
     const wanted = ['Internet', 'Minutos', 'SMS', 'Cambiazo'];
     // The service with most of these tabs.
     let best = services[0];
@@ -37,7 +38,7 @@ test.describe('9. Navigation and stability', () => {
     await expect(home.lineNumber).toHaveText(best.display);
   });
 
-  test('TC-075 - Switching quickly between services and tabs', async ({ page, home, services }) => {
+  test('TC-075 - Switching quickly between services and tabs', tagsFor('TC-075'), async ({ page, home, services }) => {
     if (services.length < 2) notApplicable('The account has a single service.');
     expectedFailure('D-10');
     // Reference: the tabs each service shows when loaded calmly.
@@ -68,7 +69,7 @@ test.describe('9. Navigation and stability', () => {
     await expect(home.activePanel).toHaveCount(1);
   });
 
-  test('TC-076 - Reloading the main page', async ({ page, home, services }) => {
+  test('TC-076 - Reloading the main page', tagsFor('TC-076'), async ({ page, home, services }) => {
     const before = (await home.lineNumber.innerText()).trim();
     await page.reload();
     await home.waitForDashboard();
@@ -78,7 +79,7 @@ test.describe('9. Navigation and stability', () => {
     await expect(home.serviceItems).toHaveCount(services.length);
   });
 
-  test('TC-077 - Opening the main menu without logging in', async ({ browser }) => {
+  test('TC-077 - Opening the main menu without logging in', tagsFor('TC-077'), async ({ browser }) => {
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const page = await context.newPage();
     try {
@@ -91,7 +92,7 @@ test.describe('9. Navigation and stability', () => {
     }
   });
 
-  test('TC-078 - Behaviour with an expired session', async ({ page, home, services }) => {
+  test('TC-078 - Behaviour with an expired session', tagsFor('TC-078'), async ({ page, home, services }) => {
     await expect(home.lineNumber).toBeVisible();
     await test.step('Without session cookies, reloading goes back to login', async () => {
       await page.context().clearCookies();
@@ -116,7 +117,7 @@ test.describe('9. Navigation and stability', () => {
     });
   });
 
-  test('TC-079 - Behaviour when the usage requests fail', async ({ page }) => {
+  test('TC-079 - Behaviour when the usage requests fail', tagsFor('TC-079'), async ({ page }) => {
     simulated('500 responses from the usage requests (/consumption/internet and /consumption/voice).');
     const pattern = /\/services\/mcp(internet|voice)\/api\/consumption\//;
     await page.route(pattern, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
@@ -135,7 +136,7 @@ test.describe('9. Navigation and stability', () => {
     await expect(page).toHaveURL(HomePage.url);
   });
 
-  test('TC-080 - Behaviour when the billing request fails', async ({ page }) => {
+  test('TC-080 - Behaviour when the billing request fails', tagsFor('TC-080'), async ({ page }) => {
     simulated('500 responses from the billing request (/mcpbilling/api/info).');
     expectedFailure('D-05');
     let failed = 0;
@@ -151,7 +152,7 @@ test.describe('9. Navigation and stability', () => {
     await expect(home.upToDateMessage, 'without billing data the page must not claim the service is up to date').toHaveCount(0);
   });
 
-  test('TC-081 - Menu for a user without services', async ({ page }) => {
+  test('TC-081 - Menu for a user without services', tagsFor('TC-081'), async ({ page }) => {
     simulated('The services request (subscription/grouped) returns an empty list; there is no real account without services.');
     await page.route(/\/customer\/subscription\/grouped/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
     await page.goto(HomePage.address);
@@ -164,7 +165,7 @@ test.describe('9. Navigation and stability', () => {
     await expect(home.lineNumber).toHaveCount(0);
   });
 
-  test('TC-082 - No critical console errors while navigating', async ({ home, services, api, consoleLog }) => {
+  test('TC-082 - No critical console errors while navigating', tagsFor('TC-082'), async ({ home, services, api, consoleLog }) => {
     expectedFailure('D-01');
     for (const s of services) {
       await home.selectService(s);

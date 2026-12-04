@@ -54,6 +54,19 @@ npx playwright test --ui       # Playwright UI mode
 npx playwright show-report     # open the HTML report
 ```
 
+### Test groups (tags)
+
+Every case carries tags (Playwright tags), set in one place: [utils/tags.ts](utils/tags.ts).
+
+| Tag | Group | Cases | Run |
+|---|---|---|---|
+| `@regression` | Full Regression: every case | 232 | `npm run test:regression` |
+| `@critical` | Critical Test: login and session, service data and usage, bill, payments, recharges, main Consultas, session security | 82 | `npm run test:critical` |
+| `@smoke` | Smoke Test: the app is up, the login works, the main menu and its data appear (about 1 minute) | 13 | `npm run test:smoke` |
+| `@postprod` | Post Producción: after a release, the smoke cases plus every screen loading, basic security, files and load times; no mocks | 43 | `npm run test:postprod` |
+
+A case can be in several groups. The setup step carries every tag, so each group logs in first. To move a case to another group, edit its id in `utils/tags.ts`. `reports/summary.md` shows the tags of each case and the count per tag.
+
 ### Projects
 
 | Project         | Files                          | Session                                                          |

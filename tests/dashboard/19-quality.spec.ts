@@ -4,6 +4,7 @@ import { CONSULTAS_OPTIONS, SIDE_MENU_OPTIONS } from '../../pages/side-menu.comp
 import { openScreen } from '../../pages/screen';
 import { PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 19 - Quality: load time and basic accessibility. Accessibility
 // findings are recorded as observations for the Mi Claro team; the cases fail
@@ -13,7 +14,7 @@ import { observation } from '../../utils/results';
 const ICON_NAME = /^[a-z]+(_[a-z]+)*$/; // material icon ligature used as a name: "more_vert", "arrow_back"
 
 test.describe('19. Quality', () => {
-  test('TC-155 - The main menu loads within the page load limit', async ({ page }) => {
+  test('TC-155 - The main menu loads within the page load limit', tagsFor('TC-155'), async ({ page }) => {
     const started = Date.now();
     await page.goto(HomePage.address);
     const home = new HomePage(page);
@@ -23,7 +24,7 @@ test.describe('19. Quality', () => {
     expect(ms, `ready in under ${PAGE_LOAD_TIMEOUT / 1000} s`).toBeLessThan(PAGE_LOAD_TIMEOUT);
   });
 
-  test('TC-156 - Every screen has a page title and its controls have names', async ({ page, home }) => {
+  test('TC-156 - Every screen has a page title and its controls have names', tagsFor('TC-156'), async ({ page, home }) => {
     test.setTimeout(5 * 60_000);
     void home;
     const findings: string[] = [];

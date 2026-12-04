@@ -5,6 +5,10 @@
   "private": true,
   "scripts": {
     "test": "playwright test",
+    "test:regression": "playwright test --grep @regression",
+    "test:critical": "playwright test --grep @critical",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:postprod": "playwright test --grep @postprod",
     "auth": "playwright test --project=setup --headed",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",

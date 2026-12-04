@@ -5,6 +5,7 @@ import { HomePage } from '../pages/home.page';
 import { DeviceValidationPage } from '../pages/device-validation.page';
 import { PortalPage } from '../pages/portal.page';
 import { authFile } from '../utils/auth';
+import { ALL_TAGS } from '../utils/tags';
 
 const username = process.env.CLARO_USERNAME ?? '';
 const password = process.env.CLARO_PASSWORD ?? '';
@@ -17,7 +18,8 @@ const SMS_CODE_WAIT_MS = 5 * 60_000;
 // trusted, so Mi Claro does not ask for a new SMS code on every run.
 setup.use({ storageState: fs.existsSync(authFile) ? authFile : { cookies: [], origins: [] } });
 
-setup('Log in and save the authenticated session', async ({ page }) => {
+// Every group (smoke, critical...) needs the session: the setup carries every tag.
+setup('Log in and save the authenticated session', ALL_TAGS, async ({ page }) => {
   setup.skip(!username || !password, 'CLARO_USERNAME / CLARO_PASSWORD are not set in .env');
   setup.setTimeout(SMS_CODE_WAIT_MS + 60_000);
 

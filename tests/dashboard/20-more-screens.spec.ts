@@ -9,6 +9,7 @@ import { APP_URL, PAGE_LOAD_TIMEOUT } from '../../utils/env';
 import { MONEY_FORMAT } from '../../utils/format';
 import { label } from '../../utils/services';
 import { notApplicable, observation } from '../../utils/results';
+import { tagsFor } from '../../utils/tags';
 
 // Section 20 - More screens: Multiplan tabs, store link, logo and browser
 // navigation, Internet packages, payment method selection, roaming countries.
@@ -21,7 +22,7 @@ test.describe('20. More screens', () => {
     ['TC-157', 'Claro tv', 'TV'],
     ['TC-158', 'Internet', 'fixed Internet'],
   ] as const) {
-    test(`${id} - Multiplan "${tab}" shows the contracted ${what} plan of the service`, async ({ page, home, services, api }) => {
+    test(`${id} - Multiplan "${tab}" shows the contracted ${what} plan of the service`, tagsFor(id), async ({ page, home, services, api }) => {
       const m = services.find((s) => s.kind === 'multiplan');
       if (!m) notApplicable('The account has no Multiplan service.');
       await home.selectService(m);
@@ -43,7 +44,7 @@ test.describe('20. More screens', () => {
     });
   }
 
-  test('TC-159 - "Ir a Tienda en Línea" opens the Claro online store', async ({ page, home }) => {
+  test('TC-159 - "Ir a Tienda en Línea" opens the Claro online store', tagsFor('TC-159'), async ({ page, home }) => {
     if (!(await home.usageTabNames()).includes('Cambiazo')) notApplicable('The default service has no Cambiazo tab.');
     await home.openUsageTab('Cambiazo');
     const popup = page.context().waitForEvent('page', { timeout: PAGE_LOAD_TIMEOUT });
@@ -55,7 +56,7 @@ test.describe('20. More screens', () => {
     await store.close();
   });
 
-  test('TC-160 - The Mi Claro logo goes back to "Mis servicios" from another section', async ({ page, home, services }) => {
+  test('TC-160 - The Mi Claro logo goes back to "Mis servicios" from another section', tagsFor('TC-160'), async ({ page, home, services }) => {
     for (const path of [RoamingPage.path, '#/Ordenes']) {
       await test.step(path, async () => {
         await openScreen(page, path);
@@ -67,7 +68,7 @@ test.describe('20. More screens', () => {
     }
   });
 
-  test('TC-161 - The browser Back and Forward buttons move between sections', async ({ page, home }) => {
+  test('TC-161 - The browser Back and Forward buttons move between sections', tagsFor('TC-161'), async ({ page, home }) => {
     void home;
     await openScreen(page, '#/Ordenes');
     await page.goto(`${APP_URL}#/Historial-facturas`);
@@ -81,7 +82,7 @@ test.describe('20. More screens', () => {
     await expect(page.getByText('Historial de factura', { exact: true })).toBeVisible({ timeout: PAGE_LOAD_TIMEOUT });
   });
 
-  test('TC-162 - The Internet packages list sizes, validity and prices; nothing is bought', async ({ page, home }) => {
+  test('TC-162 - The Internet packages list sizes, validity and prices; nothing is bought', tagsFor('TC-162'), async ({ page, home }) => {
     void home;
     await openScreen(page, BuyInternetPage.path);
     const b = new BuyInternetPage(page);
@@ -121,7 +122,7 @@ test.describe('20. More screens', () => {
     ['TC-163', 'Pagos', 'Cambiar'],
     ['TC-164', 'Recargas', 'Seleccionar'],
   ] as const) {
-    test(`${id} - "${open}" in ${from} opens the card selection; nothing is changed`, async ({ page, home }) => {
+    test(`${id} - "${open}" in ${from} opens the card selection; nothing is changed`, tagsFor(id), async ({ page, home }) => {
       void home;
       await openScreen(page, from === 'Pagos' ? PaymentsPage.path : RechargePage.path);
       await page.getByRole('link', { name: open, exact: true }).click();
@@ -142,7 +143,7 @@ test.describe('20. More screens', () => {
     });
   }
 
-  test('TC-165 - "+ Agregar servicio" in Pagos opens the add third-party form', async ({ page, home }) => {
+  test('TC-165 - "+ Agregar servicio" in Pagos opens the add third-party form', tagsFor('TC-165'), async ({ page, home }) => {
     void home;
     await openScreen(page, PaymentsPage.path);
     const pay = new PaymentsPage(page);
@@ -154,7 +155,7 @@ test.describe('20. More screens', () => {
     await expect(t.addSubmit, 'empty: cannot be sent').toBeDisabled();
   });
 
-  test('TC-166 - The roaming countries are grouped by continent and can be searched', async ({ page, home, services }) => {
+  test('TC-166 - The roaming countries are grouped by continent and can be searched', tagsFor('TC-166'), async ({ page, home, services }) => {
     void home;
     const s = services.find((x) => x.kind !== 'multiplan');
     if (!s) notApplicable('The account has no mobile line.');

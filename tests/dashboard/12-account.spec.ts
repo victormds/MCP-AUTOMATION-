@@ -56,8 +56,14 @@ test.describe('12. Account', () => {
 
   test('TC-118 - "+ Agregar tarjeta" opens the secure card registration without saving anything', async ({ page, home }) => {
     const cards = await openCards(home);
+    // Under load the button can be clicked before the screen is ready and
+    // nothing happens: wait for the screen, and click again if needed. The
+    // external payments portal also gets more time.
+    await page.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
     await cards.addButton.click();
-    await page.waitForURL(CardRegistrationPage.url, { timeout: PAGE_LOAD_TIMEOUT });
+    const moved = await page.waitForURL(CardRegistrationPage.url, { timeout: 15_000 }).then(() => true, () => false);
+    if (!moved && /#\/Mis-tarjetas/.test(page.url())) await cards.addButton.click();
+    await page.waitForURL(CardRegistrationPage.url, { timeout: 2 * PAGE_LOAD_TIMEOUT });
     const form = new CardRegistrationPage(page);
     expect(new URL(page.url()).protocol, 'the card form is served over HTTPS').toBe('https:');
     for (const field of [form.cardNumber, form.expiry, form.cvv, form.document]) await expect(field).toBeVisible();

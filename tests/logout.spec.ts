@@ -7,7 +7,7 @@ import { authFile } from '../utils/auth';
 const username = process.env.CLARO_USERNAME ?? '';
 const password = process.env.CLARO_PASSWORD ?? '';
 
-test('TC011 - "Cerrar sesión" ends the session and goes back to the login page', async ({ browser }) => {
+test('LOGIN-005 - "Cerrar sesión" ends the session and goes back to the login page', async ({ browser }) => {
   test.skip(!username || !password, 'CLARO_USERNAME / CLARO_PASSWORD are not set in .env');
 
   // Log in with a session of its own, so logging out does not end the session

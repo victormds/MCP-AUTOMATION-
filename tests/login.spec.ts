@@ -29,14 +29,14 @@ test.describe('Login - Mi Claro', () => {
     }
   });
 
-  test('TC001 - Login page loads correctly', async ({ page }) => {
+  test('LOGIN-001 - Login page loads correctly', async ({ page }) => {
     await expect(page).toHaveURL(/usuario\.claro\.com\.do\/login/);
     await expect(page).toHaveTitle('Portal Único Claro');
     await expect(loginPage.logo).toBeVisible();
     await expect(loginPage.heading).toBeVisible();
   });
 
-  test('TC002 - Username, password and login button are displayed', async () => {
+  test('LOGIN-002 - Username, password and login button are displayed', async () => {
     await expect(loginPage.usernameInput).toBeVisible();
     await expect(loginPage.usernameInput).toBeEditable();
     await expect(loginPage.usernameInput).toBeEmpty();
@@ -49,7 +49,7 @@ test.describe('Login - Mi Claro', () => {
     await expect(loginPage.loginButton).toBeEnabled();
   });
 
-  test('TC003 - Login with valid credentials opens Mi Claro', async ({ page }) => {
+  test('LOGIN-003 - Login with valid credentials opens Mi Claro', async ({ page }) => {
     test.skip(!username || !password, 'CLARO_USERNAME / CLARO_PASSWORD are not set in .env');
 
     await loginPage.login(username, password);
@@ -73,7 +73,7 @@ test.describe('Login - Mi Claro', () => {
     expect(afterLogin(new URL(page.url()))).toBe(true);
   });
 
-  test('TC004 - Validation when required fields are empty', async ({ page }) => {
+  test('LOGIN-004 - Validation when required fields are empty', async ({ page }) => {
     // The portal shows no text message: it blocks submission and highlights
     // the invalid fields with the "wrong-value" class (red border).
     await test.step('Submitting an empty form sends no login request and stays on the login page', async () => {

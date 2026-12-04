@@ -58,42 +58,50 @@ npx playwright show-report     # open the HTML report
 |-----------------|--------------------------------|------------------------------------------------------------------|
 | `setup`         | `tests/auth.setup.ts`          | Logs in (and does device validation if needed), saves the session |
 | `login`         | `tests/login.spec.ts`          | None: starts on the login page                                   |
-| `authenticated` | `tests/home.spec.ts`, `tests/logout.spec.ts` | Saved session; runs after `setup`                  |
+| `authenticated` | `tests/dashboard/*.spec.ts`, `tests/logout.spec.ts` | Saved session; runs after `setup`            |
 
 ## Test cases
 
-The authenticated tests only look and navigate: nothing is bought, paid or changed on the account.
+### Login
 
-| ID    | Scenario                                                                    | Needs credentials |
-|-------|-----------------------------------------------------------------------------|-------------------|
-| TC001 | The login page loads (URL, title, logo, heading)                            | No                |
-| TC002 | The username field, password field and "Acceder" button are shown          | No                |
-| TC003 | A valid login opens Mi Claro (home page or device validation page)          | Yes               |
-| TC004 | Validation when the required fields are empty                               | No                |
-| TC005 | The home page shows the user name, the main line (`CLARO_PHONE`) and its status | Yes           |
-| TC006 | "Ver detalles del plan" opens the plan details, and "close" closes them     | Yes               |
-| TC007 | The Internet and Cambiazo tabs switch their content                         | Yes               |
-| TC008 | Choosing another line in "Administrar servicios" shows that line            | Yes               |
-| TC009 | The side menu shows its options and the Consultas submenu                   | Yes               |
-| TC010 | "Servicios de tercero" opens the third-party services page                  | Yes               |
-| TC011 | "Cerrar sesión" ends the session; the home page then redirects to login     | Yes               |
+| ID        | Scenario                                                                | Needs credentials |
+|-----------|-------------------------------------------------------------------------|-------------------|
+| LOGIN-001 | The login page loads (URL, title, logo, heading)                        | No                |
+| LOGIN-002 | The username field, password field and "Acceder" button are shown      | No                |
+| LOGIN-003 | A valid login opens Mi Claro (home page or device validation page)      | Yes               |
+| LOGIN-004 | Validation when the required fields are empty                           | No                |
+| LOGIN-005 | "Cerrar sesión" ends the session; the home page then redirects to login | Yes               |
 
 If `CLARO_USERNAME` or `CLARO_PASSWORD` is empty, the tests that need them are **skipped**, not failed.
 
-TC011 logs in with a session of its own (keeping only the trusted-device id), so logging out does not end the session the other tests use.
+LOGIN-005 logs in with a session of its own (keeping only the trusted-device id), so logging out does not end the session the other tests use.
+
+### Main menu (TC-001 to TC-082)
+
+82 cases in nine sections, one file each under `tests/dashboard/`. They only look and navigate: nothing is bought, paid or changed on the account. The services, numbers and balances are read from the app's API at run time, and each case runs on every service it applies to.
+
+See [docs/menu-principal.md](docs/menu-principal.md) for the case list, the expected result of each, the defects found and what is still pending. **These cases have not been run yet**: the backend was partly down when they were written.
+
+Cases that do not apply to the account's data, or that are blocked, are skipped with the reason in the report (annotations "No aplica", "Bloqueado", "Defecto", "Simulado", "Observación").
 
 ## Project structure
 
 ```text
-pages/login.page.ts              Login page object
-pages/device-validation.page.ts  Device validation (service type, SMS line)
-pages/home.page.ts               Mi Claro home page object
-tests/auth.setup.ts              Login + device validation, saves the session
-tests/login.spec.ts              Login page tests (no session)
-tests/home.spec.ts               Home page tests (saved session)
-tests/logout.spec.ts             Logout test (own session)
-utils/auth.ts                    Path of the saved session file
-playwright.config.ts             Projects: setup, login, authenticated
+pages/login.page.ts                       Login page object
+pages/device-validation.page.ts           Device validation (service type, SMS line)
+pages/home.page.ts                        Main menu page object (header, services, usage, billing)
+fixtures/mi-claro.ts                      Fixtures: services from the API, API data, console errors
+tests/auth.setup.ts                       Login + device validation, saves the session
+tests/login.spec.ts                       Login page tests (no session)
+tests/logout.spec.ts                      Logout test (own session)
+tests/dashboard/01-...09-*.spec.ts        Main menu, sections 1 to 9
+tests/dashboard/helpers.ts                Shared checks (per-tab loops, balance consistency)
+utils/auth.ts                             Path of the saved session file
+utils/format.ts                           Number, unit, money and date formats
+utils/services.ts                         Service model built from the API
+utils/results.ts                          "No aplica" / "Bloqueado" / defect annotations
+docs/menu-principal.md                    Main menu cases: status, defects, pending work
+playwright.config.ts                      Projects: setup, login, authenticated
 ```
 
 ## Notes on the application

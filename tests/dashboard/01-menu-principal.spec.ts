@@ -40,7 +40,7 @@ test.describe('1. Menú principal', () => {
   });
 
   test('TC-004 - El menú hamburguesa abre y cierra', async ({ home }) => {
-    const options = ['Pagos', 'Recargas', 'Averías', 'Roaming', 'Comprar Internet', 'Consultas'];
+    const options = ['Mis servicios', 'Servicios de tercero', 'Pagos', 'Recargas', 'Averías', 'Roaming', 'Comprar Internet', 'Consultas'];
     await expect(home.sideMenuLink('Pagos')).not.toBeInViewport();
 
     await home.sideMenuButton.click();

@@ -147,6 +147,55 @@ Los casos ➖ dependen de los datos del momento: si un servicio agota o recupera
 - Un error en la consulta de consumos reemplaza todo el menú principal por la página de error, aunque el resto de la información sí se podía mostrar.
 - Al cargar la página, la pestaña Internet muestra un momento "No tienes paquete de Internet vigente" antes de mostrar los datos reales. Las pruebas esperan a que termine la carga para no leer ese estado.
 
+## Sección 10 – Navegación del menú lateral (TC-083 a TC-104)
+
+Archivo: `tests/dashboard/10-menu-lateral.spec.ts`. Componente: `pages/side-menu.component.ts`.
+
+> **Implementado sin ejecutar y sin inspeccionar los destinos.** El servicio de autenticación de Claro no responde: `POST /services/ssouaa/api/authenticate` queda sin respuesta. Lo confirmado del menú son las opciones, el submenú Consultas, el cierre con clic fuera y "Mis servicios" resaltado en el inicio. A qué pantalla lleva cada opción **no está confirmado**, así que no se escribió en las pruebas.
+
+Cómo se valida cada opción:
+
+- **Siempre (sin depender de la inspección):** la app deja el menú (cambia la URL o abre otra pestaña), la sesión sigue activa (no vuelve al login), no aparece la página de error, la pantalla muestra contenido (un título o un diálogo) y no hay errores nuevos de JavaScript.
+- **Cuando el destino está confirmado:** además se comprueba la URL (`route`) y un elemento principal de la pantalla (`ready`) definidos en `SIDE_MENU_OPTIONS` / `CONSULTAS_OPTIONS`. Hoy solo están confirmados "Mis servicios" y "Servicios de tercero".
+- **Mientras falte confirmar:** la prueba deja la anotación **"Pendiente de inspección"** con la URL a la que llegó. Para completarla basta con rellenar `route` y `ready` en la tabla del componente.
+
+| Caso | Escenario | Estado |
+|---|---|---|
+| TC-083 | Botón de menú hamburguesa visible | Sin ejecutar |
+| TC-084 | Apertura y cierre consecutivo (5 ciclos) | Sin ejecutar |
+| TC-085 | Navegación a Mis servicios | Sin ejecutar · destino confirmado |
+| TC-086 | Navegación a Servicios de tercero | Sin ejecutar · destino confirmado |
+| TC-087 | Navegación a Pagos | Sin ejecutar · destino pendiente de inspección |
+| TC-088 | Navegación a Recargas | Sin ejecutar · destino pendiente de inspección |
+| TC-089 | Navegación a Averías | Sin ejecutar · destino pendiente de inspección |
+| TC-090 | Navegación a Roaming | Sin ejecutar · destino pendiente de inspección |
+| TC-091 | Navegación a Comprar Internet | Sin ejecutar · destino pendiente de inspección |
+| TC-092 | Apertura del submenú Consultas | Sin ejecutar |
+| TC-093 | Consultas > Pagos | Sin ejecutar · destino pendiente de inspección |
+| TC-094 | Consultas > Facturas | Sin ejecutar · destino pendiente de inspección |
+| TC-095 | Consultas > Llamadas salientes | Sin ejecutar · destino pendiente de inspección |
+| TC-096 | Consultas > Solicitudes | Sin ejecutar · destino pendiente de inspección |
+| TC-097 | Consultas > Equipos en reparación | Sin ejecutar · destino pendiente de inspección |
+| TC-098 | Regreso de Consultas al menú principal | Sin ejecutar · el selector de "← Consultas" está por confirmar |
+| TC-099 | Opción seleccionada resaltada, cuando corresponde | Sin ejecutar · confirmado solo para "Mis servicios" |
+| TC-100 | El menú se abre de nuevo tras navegar | Sin ejecutar |
+| TC-101 | Navegación consecutiva por todas las opciones | Sin ejecutar |
+| TC-102 | Regreso a Mis servicios desde cada sección | Sin ejecutar |
+| TC-103 | La sesión permanece activa | Sin ejecutar |
+| TC-104 | Sin errores críticos durante la navegación del menú | Sin ejecutar · solo cuentan los errores nuevos; los del inicio son de TC-082 (D-01) |
+
+Puntos del requerimiento que no generan un caso nuevo, para no duplicar:
+
+| Punto del requerimiento | Cubierto por |
+|---|---|
+| Apertura del menú lateral | TC-004 |
+| Visualización de todas las opciones del menú | TC-004 (ampliado para incluir "Mis servicios" y "Servicios de tercero"; el ID no cambia) |
+| Cierre del menú al presionar fuera | TC-004 |
+| Cada opción redirecciona a la pantalla correspondiente | TC-085 a TC-091 y TC-093 a TC-097 |
+| El contenido de cada pantalla carga correctamente | TC-085 a TC-091 y TC-093 a TC-097 |
+
+Para no hacer pagos, recargas, compras ni reportes de averías, las pruebas solo abren cada pantalla y no envían ningún formulario.
+
 ## Pendiente para la revalidación
 
 1. Ejecutar `npm run auth` si la sesión guardada caducó. El setup vuelve a entrar sin SMS gracias al dispositivo de confianza.
@@ -154,3 +203,4 @@ Los casos ➖ dependen de los datos del momento: si un servicio agota o recupera
 3. Confirmar TC-038: adónde lleva "Cancelar" en `#/Seleccion-Paquetes`.
 4. Confirmar que estos locators funcionan en una ejecución real: el nombre del plan (`p` siguiente a "Plan") y la fecha (`p` siguiente a "Fecha de corte:").
 5. Revisar si D-01 y D-02 siguen ocurriendo una vez restablecidos los servicios caídos.
+6. Menú lateral: inspeccionar cada opción y cada opción de Consultas, completar `route` y `ready` en `pages/side-menu.component.ts` y confirmar el selector de "← Consultas" (TC-098).

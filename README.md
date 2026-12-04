@@ -76,9 +76,9 @@ If `CLARO_USERNAME` or `CLARO_PASSWORD` is empty, the tests that need them are *
 
 LOGIN-005 logs in with a session of its own (keeping only the trusted-device id), so logging out does not end the session the other tests use.
 
-### Main menu (TC-001 to TC-082)
+### Main menu (TC-001 to TC-104)
 
-82 cases in nine sections, one file each under `tests/dashboard/`. They only look and navigate: nothing is bought, paid or changed on the account. The services, numbers and balances are read from the app's API at run time, and each case runs on every service it applies to.
+104 cases in ten sections, one file each under `tests/dashboard/` (section 10 is the side menu). They only look and navigate: nothing is bought, paid or changed on the account. The services, numbers and balances are read from the app's API at run time, and each case runs on every service it applies to.
 
 See [docs/menu-principal.md](docs/menu-principal.md) for the case list, the expected result of each, the defects found and what is still pending. **These cases have not been run yet**: the backend was partly down when they were written.
 
@@ -90,11 +90,12 @@ Cases that do not apply to the account's data, or that are blocked, are skipped 
 pages/login.page.ts                       Login page object
 pages/device-validation.page.ts           Device validation (service type, SMS line)
 pages/home.page.ts                        Main menu page object (header, services, usage, billing)
+pages/side-menu.component.ts              Side menu: options, Consultas submenu, destinations table
 fixtures/mi-claro.ts                      Fixtures: services from the API, API data, console errors
 tests/auth.setup.ts                       Login + device validation, saves the session
 tests/login.spec.ts                       Login page tests (no session)
 tests/logout.spec.ts                      Logout test (own session)
-tests/dashboard/01-...09-*.spec.ts        Main menu, sections 1 to 9
+tests/dashboard/01-...10-*.spec.ts        Main menu, sections 1 to 10
 tests/dashboard/helpers.ts                Shared checks (per-tab loops, balance consistency)
 utils/auth.ts                             Path of the saved session file
 utils/format.ts                           Number, unit, money and date formats

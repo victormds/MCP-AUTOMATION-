@@ -106,3 +106,28 @@ export const DEFECTS = {
 } satisfies Record<string, KnownDefect>;
 
 export type DefectId = keyof typeof DEFECTS;
+
+/** Severity of each defect, as reported in docs/defectos.md. */
+export const SEVERITY: Record<DefectId, 'high' | 'medium' | 'low'> = {
+  'D-01': 'high',
+  'D-02': 'high',
+  'D-03': 'medium',
+  'D-04': 'medium',
+  'D-05': 'high',
+  'D-06': 'low',
+  'D-07': 'high',
+  'D-08': 'high',
+  'D-09': 'high',
+  'D-10': 'medium',
+  'D-11': 'medium',
+  'D-12': 'medium',
+  'D-14': 'high',
+  'D-15': 'low',
+  'D-16': 'medium',
+  'D-17': 'high',
+  'D-18': 'low',
+  'D-19': 'medium',
+  'D-20': 'low',
+  'D-21': 'medium',
+  'D-22': 'medium',
+};

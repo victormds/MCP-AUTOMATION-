@@ -9,6 +9,7 @@
     "test:critical": "playwright test --grep @critical",
     "test:smoke": "playwright test --grep @smoke",
     "test:postprod": "playwright test --grep @postprod",
+    "board": "node qa-board/server.mjs",
     "auth": "playwright test --project=setup --headed",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",

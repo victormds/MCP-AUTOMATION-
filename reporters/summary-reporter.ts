@@ -1,15 +1,19 @@
 import fs from 'fs';
 import path from 'path';
-import type { FullResult, Reporter, Suite, TestCase, TestResult } from '@playwright/test/reporter';
+import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestResult } from '@playwright/test/reporter';
 import { ANNOTATION } from '../utils/results';
+import { DEFECTS, SEVERITY, type DefectId } from '../utils/defects';
 
 /**
- * Writes a Markdown summary of the run (reports/summary.md by default): totals
- * by outcome, the defects seen with their cases, and one row per case with
- * its result and notes. The outcome comes from the annotations added by
- * utils/results.ts (Not applicable, Blocked, Defect, Observation, Simulated).
+ * Writes the results of the run for people and for the QA board:
+ *   reports/summary.md       Markdown summary: totals, defects, one row per case
+ *   reports/summary.json     the same, as data (the QA board reads it)
+ *   reports/latest-<label>.json   the last run of each group (smoke, critical...)
+ *   reports/history.json     one line per run, for the trend charts
+ *   reports/progress.json    live progress while a run is going on
+ * The outcome comes from the annotations added by utils/results.ts.
  *
- * The file can hold phone numbers and names of the test account (they appear
+ * The files can hold phone numbers and names of the test account (they appear
  * in the notes), so reports/ is ignored by git.
  */
 
@@ -29,10 +33,21 @@ type Outcome = (typeof OUTCOMES)[number];
 interface Row {
   id: string;
   title: string;
+  section: string;
+  project: string;
   tags: string[];
   outcome: Outcome;
   notes: string[];
   error?: string;
+  durationMs: number;
+}
+
+/** Group of the run: the QA board passes it; otherwise taken from --grep. */
+function runLabel(config: FullConfig): string {
+  if (process.env.QA_RUN_LABEL) return process.env.QA_RUN_LABEL;
+  const grep = String(config.grep ?? '');
+  const tag = /@(\w+)/.exec(grep)?.[1];
+  return tag ?? 'all';
 }
 
 const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
@@ -40,22 +55,51 @@ const idOf = (title: string) => /^((TC|LOGIN)-\d+)/.exec(title)?.[1] ?? '';
 
 export default class SummaryReporter implements Reporter {
   private readonly outputFile: string;
+  private readonly dir: string;
   private suite?: Suite;
+  private label = 'all';
+  private startedAt = new Date();
   private readonly last = new Map<string, { test: TestCase; result: TestResult }>();
 
   constructor(options: { outputFile?: string } = {}) {
     this.outputFile = options.outputFile ?? 'reports/summary.md';
+    this.dir = path.dirname(this.outputFile);
   }
 
-  onBegin(_config: unknown, suite: Suite): void {
+  onBegin(config: FullConfig, suite: Suite): void {
     this.suite = suite;
+    this.label = runLabel(config);
+    this.startedAt = new Date();
+    this.progress({ running: true, current: 'Starting' });
+  }
+
+  onTestBegin(test: TestCase): void {
+    this.progress({ running: true, current: test.title });
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {
     this.last.set(test.id, { test, result }); // the last attempt wins (retries)
+    this.progress({ running: true, current: test.title });
+  }
+
+  /** Live progress for the QA board. */
+  private progress(state: { running: boolean; current: string; status?: string }): void {
+    try {
+      const total = (this.suite?.allTests() ?? []).length;
+      const done = this.last.size;
+      const failed = [...this.last.values()].filter(({ test, result }) => test.expectedStatus !== result.status && result.status !== 'skipped' && result.retry >= test.retries).length;
+      fs.mkdirSync(this.dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(this.dir, 'progress.json'),
+        JSON.stringify({ ...state, label: this.label, total, done, failed, startedAt: this.startedAt.toISOString(), updatedAt: new Date().toISOString() }),
+      );
+    } catch {
+      /* progress is best effort */
+    }
   }
 
   onEnd(result: FullResult): void {
+    this.progress({ running: false, current: '', status: result.status });
     if (!this.last.size) return; // --list, or nothing ran: keep the previous summary
     const tests = (this.suite?.allTests() ?? []).filter((t) => t.parent.project()?.name !== 'setup');
     const rows = tests.map((t) => this.row(t));
@@ -99,17 +143,63 @@ export default class SummaryReporter implements Reporter {
       lines.push(`| ${r.id} | ${cell(title)} | ${r.tags.filter((t) => t !== '@regression').join(' ')} | ${r.outcome} | ${cell(notes.join(' · '))} |`);
     }
 
-    fs.mkdirSync(path.dirname(this.outputFile), { recursive: true });
+    fs.mkdirSync(this.dir, { recursive: true });
     fs.writeFileSync(this.outputFile, lines.join('\n') + '\n', 'utf8');
+
+    // ---------- data for the QA board ----------
+    const counts = Object.fromEntries(OUTCOMES.map((o) => [o, count(o)]));
+    const run = {
+      label: this.label,
+      status: result.status,
+      startedAt: this.startedAt.toISOString(),
+      durationMs: Math.round(result.duration),
+      total: rows.length,
+      counts,
+      byTag: Object.fromEntries(['@critical', '@smoke', '@postprod', '@regression'].map((t) => [t, tagged(t)])),
+    };
+    const defectList = (Object.keys(DEFECTS) as DefectId[]).map((id) => ({
+      id,
+      severity: SEVERITY[id],
+      summary: DEFECTS[id].summary,
+      reproducible: DEFECTS[id].reproducible,
+      cases: [...(defects.get(id) ?? [])],
+      // A case linked to the defect passed although it was expected to fail.
+      fixed: rows.some((r) => r.outcome === 'Defect no longer reproduces' && r.notes.some((n) => n.startsWith(`${ANNOTATION.defect}: ${id}:`))),
+    }));
+    const data = { run, defects: defectList, cases: rows };
+    fs.writeFileSync(path.join(this.dir, 'summary.json'), JSON.stringify(data, null, 1), 'utf8');
+    fs.writeFileSync(path.join(this.dir, `latest-${this.label}.json`), JSON.stringify(data, null, 1), 'utf8');
+    const historyFile = path.join(this.dir, 'history.json');
+    let history: unknown[] = [];
+    try {
+      history = JSON.parse(fs.readFileSync(historyFile, 'utf8'));
+    } catch {
+      /* first run */
+    }
+    history.push(run);
+    fs.writeFileSync(historyFile, JSON.stringify(history.slice(-200)), 'utf8');
     console.log(`\nSummary: ${this.outputFile}`);
   }
 
   private row(test: TestCase): Row {
-    const row: Row = { id: idOf(test.title), title: test.title, tags: test.tags, outcome: 'Not run', notes: [] };
+    // titlePath: ['', project, file, describe..., test]
+    const tp = test.titlePath();
+    const section = tp.length > 4 ? tp[3] : path.basename(tp[2] ?? '').replace(/\.spec\.ts$/, '');
+    const row: Row = {
+      id: idOf(test.title),
+      title: test.title,
+      section,
+      project: test.parent.project()?.name ?? '',
+      tags: test.tags,
+      outcome: 'Not run',
+      notes: [],
+      durationMs: 0,
+    };
     const run = this.last.get(test.id);
     if (!run) return row;
 
     const { result } = run;
+    row.durationMs = Math.round(result.duration);
     const annotations = [...test.annotations, ...result.annotations];
     const seen = new Set<string>();
     for (const a of annotations) {

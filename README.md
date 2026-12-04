@@ -54,6 +54,23 @@ npx playwright test --ui       # Playwright UI mode
 npx playwright show-report     # open the HTML report
 ```
 
+### QA execution board
+
+```bash
+npm run board        # then open http://127.0.0.1:4321
+```
+
+A local dashboard (`qa-board/`, Node only, no extra dependency) to run the test groups and follow the results:
+
+- **Run buttons** for Smoke, Critical, Post Producción and Full Regression (one run at a time), with live progress, the test running now, failures so far and the log; a Stop button.
+- **KPIs** of the run shown: pass rate of executed cases, cases, passed, known defects, unexpected failures, blocked / not applicable, duration.
+- **Alerts:** unexpected failures, and known defects that no longer reproduce (the app may be fixed).
+- **Last run of each group**, results by result type and by section, **trend over time** (pass rate and failures per run, per group).
+- **Known defects** with severity and whether they reproduced in the run; **cases table** with search and filters by result, tag and section.
+- Links to the Playwright HTML report (screenshots and traces of failures) and `summary.md`.
+
+It reads the files the summary reporter writes in `reports/` (`summary.json`, `latest-<group>.json`, `history.json`, `progress.json`), so runs started from the terminal (`npm run test:smoke`...) show up too. It only listens on 127.0.0.1 and only starts the four groups it knows: no command is built from what the browser sends. `reports/` holds account data and stays out of git.
+
 ### Test groups (tags)
 
 Every case carries tags (Playwright tags), set in one place: [utils/tags.ts](utils/tags.ts).

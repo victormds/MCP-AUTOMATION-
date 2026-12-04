@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QA Execution Board – Mi Claro</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>QA Execution Board</h1>
+      <p class="sub">Mi Claro Web · automated runs, results and defects</p>
+    </div>
+    <div class="actions">
+      <span id="status-chip" class="chip">Loading…</span>
+      <button class="btn ghost" id="theme" title="Dark / light">◐</button>
+    </div>
+  </header>
+
+  <section class="card run-bar">
+    <div class="run-buttons" id="run-buttons"></div>
+    <button class="btn danger" id="stop" hidden>Stop run</button>
+    <div class="links">
+      <a id="html-report" href="/report/" target="_blank" rel="noopener">Playwright HTML report ↗</a>
+      <a href="/summary.md" target="_blank" rel="noopener">summary.md ↗</a>
+    </div>
+  </section>
+
+  <section class="card live" id="live" hidden>
+    <div class="live-head">
+      <strong id="live-title">Running…</strong>
+      <span id="live-count"></span>
+    </div>
+    <div class="bar"><div class="bar-fill" id="live-bar"></div></div>
+    <p class="muted" id="live-current"></p>
+    <pre class="log" id="live-log"></pre>
+  </section>
+
+  <nav class="tabs" id="view-tabs" aria-label="Run shown"></nav>
+
+  <section class="kpis" id="kpis"></section>
+  <section id="alert"></section>
+
+  <section class="grid two">
+    <div class="card">
+      <h2>Last run of each group</h2>
+      <div id="groups" class="groups"></div>
+    </div>
+    <div class="card">
+      <h2>Results by result type</h2>
+      <div id="donut"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Results by section</h2>
+    <div id="sections"></div>
+  </section>
+
+  <section class="card">
+    <div class="row-head">
+      <h2>Trend over time</h2>
+      <select id="trend-label" aria-label="Group"></select>
+    </div>
+    <div id="trend"></div>
+  </section>
+
+  <section class="card">
+    <h2>Known defects</h2>
+    <div id="defects"></div>
+  </section>
+
+  <section class="card">
+    <div class="row-head">
+      <h2>Cases <span class="muted" id="case-count"></span></h2>
+      <div class="filters">
+        <input id="f-text" type="search" placeholder="Search id, case, note…" aria-label="Search">
+        <select id="f-result" aria-label="Result"><option value="">All results</option></select>
+        <select id="f-tag" aria-label="Tag"><option value="">All tags</option></select>
+        <select id="f-section" aria-label="Section"><option value="">All sections</option></select>
+      </div>
+    </div>
+    <div class="table-wrap"><table id="cases"></table></div>
+  </section>
+
+  <footer class="muted">Local board · reads <code>reports/</code> · runs only on this machine</footer>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

@@ -3,9 +3,11 @@ import { test, expect, type Page, type Request } from '@playwright/test';
 import { LoginPage } from '../pages/login.page';
 import { HomePage } from '../pages/home.page';
 import { DocumentFormPage } from '../pages/sso.page';
+import { PortalPage } from '../pages/portal.page';
+import { DeviceValidationPage } from '../pages/device-validation.page';
 import { authFile } from '../utils/auth';
 import { PAGE_LOAD_TIMEOUT, SSO_URL } from '../utils/env';
-import { expectedFailure, observation } from '../utils/results';
+import { blocked, expectedFailure, observation } from '../utils/results';
 
 // SSO (usuario.claro.com.do): security and negative cases.
 //
@@ -221,13 +223,21 @@ test.describe('SSO - security and negative cases', () => {
       const l = new LoginPage(p);
       await l.goto();
       await l.login(username, password);
-      await p.waitForURL(HomePage.url, { timeout: PAGE_LOAD_TIMEOUT });
+      // After login the SSO may stop on its portal page ("Mi Claro" has to be
+      // chosen) or, on an untrusted device, ask for an SMS code.
+      await p.waitForURL((u) => HomePage.url.test(u.href) || PortalPage.url.test(u.href) || DeviceValidationPage.url.test(u.href), { timeout: PAGE_LOAD_TIMEOUT });
+      let app = p;
+      if (PortalPage.url.test(p.url())) {
+        app = await new PortalPage(p).openMiClaro();
+        await app.waitForURL((u) => HomePage.url.test(u.href) || DeviceValidationPage.url.test(u.href), { timeout: PAGE_LOAD_TIMEOUT });
+      }
+      if (DeviceValidationPage.url.test(app.url())) blocked('Mi Claro asks for an SMS code on this device: run "npm run auth" again.');
       const before = await context.storageState(); // the session as it was before logging out
-      const home = new HomePage(p);
+      const home = new HomePage(app);
       await home.waitForDashboard();
       await home.openUserMenu();
       await home.logoutLink.click();
-      await p.waitForURL(HomePage.loginUrl, { timeout: PAGE_LOAD_TIMEOUT });
+      await app.waitForURL(HomePage.loginUrl, { timeout: PAGE_LOAD_TIMEOUT });
 
       // A copy of the old cookies must not open the account any more.
       reuse = await context.browser()!.newContext({ storageState: before });

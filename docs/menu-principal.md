@@ -120,17 +120,17 @@ Leyenda: ✅ se espera que pase · ❌ se espera que falle por un defecto · ⛔
 
 La columna anterior es el resultado esperado escrito antes de ejecutar. El resultado real de cada caso, con sus notas, queda en `reports/summary.md` después de cada ejecución.
 
-## Resultado de la ejecución (4 de diciembre de 2026, 184 casos)
+## Resultado de la ejecución (4 de diciembre de 2026, 201 casos)
 
 Ejecución completa de todos los proyectos (`setup`, `login`, `authenticated` y `mocked`), con la sesión guardada y el dispositivo de confianza. Los casos que fallaron por lentitud del backend se volvieron a ejecutar y pasaron.
 
 | Total | ✅ Pasados | 🐞 Fallan por defecto conocido | ❌ Fallidos | ⛔ Bloqueados | ➖ No aplica |
 |---|---|---|---|---|---|
-| 184 | 151 | 24 | 0 | 6 | 3 |
+| 201 | 167 | 24 | 0 | 7 | 3 |
 
-- **Total:** 28 de login y SSO (LOGIN-001 a LOGIN-028), 104 del menú principal y el menú lateral (TC-001 a TC-104), 10 simulados (TC-105 a TC-114) y 42 de la cobertura ampliada (TC-115 a TC-156).
+- **Total:** 28 de login y SSO (LOGIN-001 a LOGIN-028), 104 del menú principal y el menú lateral (TC-001 a TC-104), 10 simulados (TC-105 a TC-114), 42 de la cobertura ampliada (TC-115 a TC-156), 15 de más pantallas y contratos de la API (TC-157 a TC-171) y 2 de navegadores (TC-172, TC-173).
 - **🐞 Fallan por defecto conocido** (`expectedFailure`): TC-008, TC-017, TC-022, TC-039, TC-040, TC-042, TC-051, TC-056, TC-059, TC-064, TC-073, TC-075, TC-080, TC-082, TC-085, TC-092, TC-098, TC-102, TC-115, TC-127, TC-144, TC-149, LOGIN-014, LOGIN-022. La ejecución queda en verde mientras el defecto siga igual; si la app lo corrige, el caso avisa con "Expected to fail, but passed".
-- **⛔ Bloqueados:** TC-023 y TC-025 (por D-02), TC-041 (por D-03), TC-068, TC-069 y TC-071 (la cuenta no tiene deuda). Todos tienen su versión simulada en la sección 11.
+- **⛔ Bloqueados:** TC-023 y TC-025 (por D-02), TC-041 (por D-03), TC-068, TC-069 y TC-071 (la cuenta no tiene deuda), TC-172 (Firefox necesita el Visual C++ Redistributable en este equipo). Salvo TC-041 y TC-172, tienen su versión simulada en la sección 11.
 - **➖ No aplica:** TC-035 (ningún servicio tiene Internet disponible hoy), TC-049 y TC-057 (ningún servicio tiene minutos o SMS agotados hoy). También tienen versión simulada.
 
 ## Defectos encontrados
@@ -256,6 +256,18 @@ Login, en `tests/login.spec.ts`:
 - **LOGIN-008:** "Olvidé mi usuario/contraseña".
 - **LOGIN-009:** "Regístrate".
 - **LOGIN-005:** ahora también comprueba que, después de cerrar sesión, el botón Atrás del navegador no muestra los datos.
+
+## Secciones 20 a 22 – Más pantallas, contratos de la API y navegadores (TC-157 a TC-173)
+
+| Sección | Archivo | Casos |
+|---|---|---|
+| 20. Más pantallas | `20-more-screens.spec.ts` | TC-157 / TC-158 Multiplan: "Claro tv" e Internet fijo muestran el plan contratado, comparado con las características de la suscripción en la API · TC-159 "Ir a Tienda en Línea" abre `tienda.claro.com.do` · TC-160 el logo vuelve a "Mis servicios" sin dejar la página en blanco · TC-161 Atrás / Adelante del navegador entre secciones · TC-162 paquetes de Internet: tamaño, vigencia y precio (los más grandes cuestan más); "Siguiente" se habilita al elegir y se vuelve sin llegar a la confirmación · TC-163 / TC-164 "Cambiar" (Pagos) y "Seleccionar" (Recargas) abren la selección de tarjeta sin elegir nada · TC-165 "+ Agregar servicio" en Pagos · TC-166 países de roaming por continente y buscador |
+| 21. Contratos de la API (pasivos) | `21-api-contracts.spec.ts` | TC-167 servicios · TC-168 cuenta = nombre en pantalla · TC-169 facturación: monto formateado = saldo, vencido ≤ saldo, fechas ISO · TC-170 consumos: consumido + disponible = total en cada bloque limitado · TC-171 tiempos de respuesta de la API |
+| 22. Navegadores | `tests/cross-browser/` | TC-172 Firefox · TC-173 WebKit (motor de Safari): login, menú principal, menú lateral y una pantalla de Consultas |
+
+Los contratos de la API se validan **de forma pasiva**: se leen las respuestas que la propia app recibe para la cuenta, sin enviar peticiones extra ni consultar otras líneas. No se automatizan pruebas de acceso a líneas ajenas (IDOR), porque implicarían intentar leer datos de otras personas.
+
+**TC-172 (Firefox)** queda bloqueado en este equipo: Firefox necesita el *Microsoft Visual C++ Redistributable* (`msvcp140_1.dll`). Al instalarlo, el caso se ejecuta solo.
 
 ## SSO – seguridad y casos negativos (LOGIN-010 a LOGIN-028)
 

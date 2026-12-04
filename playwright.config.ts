@@ -3,6 +3,10 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { authFile } from './utils/auth';
 import { PAGE_LOAD_TIMEOUT, SSO_URL } from './utils/env'; // also loads .env
+import fs from 'fs';
+
+const firefoxCanStart =
+  process.platform !== 'win32' || fs.existsSync(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'msvcp140_1.dll'));
 
 dotenv.config({ path: path.resolve(__dirname, '.env'), quiet: true });
 
@@ -55,7 +59,7 @@ export default defineConfig({
     // Tests that start already logged in, reusing the session saved by setup.
     {
       name: 'authenticated',
-      testIgnore: [/(login|sso)\.spec\.ts/, /auth\.setup\.ts/, /[\\/]mocked[\\/]/],
+      testIgnore: [/(login|sso)\.spec\.ts/, /auth\.setup\.ts/, /[\\/]mocked[\\/]/, /[\\/]cross-browser[\\/]/],
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
@@ -68,6 +72,23 @@ export default defineConfig({
         screenshot: 'only-on-failure',
         trace: 'retain-on-failure',
       },
+    },
+    // Cross-browser smoke: the same session in Firefox and WebKit (Safari engine).
+    {
+      name: 'firefox',
+      testMatch: /cross-browser[\\/]firefox\.spec\.ts/,
+      dependencies: ['setup'],
+      // Without the Visual C++ runtime (Windows) Firefox cannot start: the case
+      // then only reports itself as blocked and needs no browser.
+      use: firefoxCanStart
+        ? { ...devices['Desktop Firefox'], viewport: { width: 1366, height: 900 }, storageState: authFile, screenshot: 'only-on-failure' }
+        : { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'webkit',
+      testMatch: /cross-browser[\\/]webkit\.spec\.ts/,
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Safari'], viewport: { width: 1366, height: 900 }, storageState: authFile, screenshot: 'only-on-failure' },
     },
     // Scenarios the account cannot provide, with the API responses partly
     // mocked (fixtures/mocks.ts). Logged in like "authenticated".

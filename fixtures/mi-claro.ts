@@ -13,6 +13,10 @@ export interface ApiData {
   billing: Map<string, any>;
   /** "<status> <METHOD> <path>" of every XHR/fetch call to /services/. */
   calls: string[];
+  /** Body of every successful JSON GET to /services/, by path (latest wins). */
+  bodies: Map<string, any>;
+  /** Response time (ms) of every call to /services/, by "<METHOD> <path>". */
+  timings: { call: string; ms: number }[];
 }
 
 export interface ConsoleLog {
@@ -32,19 +36,27 @@ interface Fixtures {
 export const test = base.extend<Fixtures>({
   api: [
     async ({ page }, use) => {
-      const data: ApiData = { billing: new Map(), calls: [] };
+      const data: ApiData = { billing: new Map(), calls: [], bodies: new Map(), timings: [] };
       page.on('response', async (r) => {
         const url = r.url();
         if (!url.includes('/services/')) return;
-        data.calls.push(`${r.status()} ${r.request().method()} ${new URL(url).pathname}`);
+        const path = new URL(url).pathname;
+        data.calls.push(`${r.status()} ${r.request().method()} ${path}`);
         if (!r.ok()) return;
         try {
-          if (/\/mcpuaa\/api\/account$/.test(new URL(url).pathname)) data.account = await r.json();
+          if (r.request().method() === 'GET' && /json/.test(r.headers()['content-type'] ?? '')) data.bodies.set(path, await r.json());
+          if (/\/mcpuaa\/api\/account$/.test(path)) data.account = await r.json();
           const billing = url.match(/\/mcpbilling\/api\/info\/(\d+)/);
           if (billing) data.billing.set(billing[1], await r.json());
         } catch {
           /* body not available (navigation) */
         }
+      });
+      // The full timing is known once the request has finished.
+      page.on('requestfinished', (req) => {
+        if (!req.url().includes('/services/')) return;
+        const t = req.timing();
+        if (t.responseEnd > 0) data.timings.push({ call: `${req.method()} ${new URL(req.url()).pathname}`, ms: Math.round(t.responseEnd) });
       });
       await use(data);
     },

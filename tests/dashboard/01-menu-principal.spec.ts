@@ -56,11 +56,13 @@ test.describe('1. Menú principal', () => {
   });
 
   test('TC-005 - El menú de perfil se abre', async ({ home }) => {
-    await expect(home.profileLink).toBeHidden();
+    // The dropdown is always in the DOM (and "visible" to Playwright), clipped
+    // until the hover: check whether its links are really on screen.
+    expect(await home.isOnTop(home.profileLink), '"Perfil" is not shown before the hover').toBe(false);
     await home.openUserMenu();
-    await expect(home.profileLink).toBeVisible();
-    await expect(home.cardsLink).toBeVisible();
-    await expect(home.logoutLink).toBeVisible();
+    for (const link of [home.profileLink, home.cardsLink, home.logoutLink]) {
+      await expect.poll(() => home.isOnTop(link), `${link} is shown after the hover`).toBe(true);
+    }
   });
 
   test('TC-006 - La pestaña Mis servicios está seleccionada por defecto', async ({ home }) => {

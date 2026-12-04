@@ -13,10 +13,14 @@ export async function forEachServiceWithTab(
   services: MiClaroService[],
   tab: string,
   fn: (s: MiClaroService) => Promise<void>,
+  { strict = false }: { strict?: boolean } = {},
 ): Promise<MiClaroService[]> {
   const visited: MiClaroService[] = [];
   for (const s of services) {
-    await home.selectService(s);
+    // strict: switch by clicking only (tests that check switching); otherwise
+    // selectService may reload the page to work around defect D-07.
+    if (strict) await home.switchService(s);
+    else await home.selectService(s);
     if (!(await home.usageTabNames()).includes(tab)) continue;
     visited.push(s);
     await test.step(`${label(s)} - ${tab}`, async () => {
@@ -81,7 +85,7 @@ export async function expectTabFollowsService(
       const text = await home.panelText();
       if (round === 1) first.set(s.msisdn, text);
       else expect(text, `${tab} of ${label(s)} is the same when coming back to it`).toBe(first.get(s.msisdn));
-    });
+    }, { strict: true });
   }
   return first;
 }

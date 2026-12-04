@@ -16,7 +16,7 @@ async function expectCardShows(home: HomePage, s: MiClaroService): Promise<void>
 async function selectKind(home: HomePage, services: MiClaroService[], kind: ServiceKind, name: string) {
   const s = serviceOfKind(services, kind);
   if (!s) notApplicable(`La cuenta no tiene un servicio ${name}.`);
-  await home.selectService(s);
+  await home.switchService(s);
   await expectCardShows(home, s);
   await expect(home.serviceLink(s)).toHaveClass(/\bactive\b/);
 }
@@ -35,7 +35,7 @@ test.describe('2. Administración de servicios', () => {
   });
 
   test('TC-010 - El servicio predeterminado queda seleccionado', async ({ page, home, services }) => {
-    const active = page.locator('li.service-list-item a.active');
+    const active = home.serviceItems.locator('a.active');
     await expect(active, 'exactly one service is selected').toHaveCount(1);
     const msisdn = (await active.locator('xpath=..').getAttribute('id'))!.replace('service-list-item-id-', '');
     const selected = services.find((s) => s.msisdn === msisdn);
@@ -59,7 +59,7 @@ test.describe('2. Administración de servicios', () => {
     if (services.length < 2) notApplicable('La cuenta tiene un solo servicio.');
     for (const s of services) {
       await test.step(label(s), async () => {
-        await home.selectService(s);
+        await home.switchService(s);
         for (const other of services) {
           if (other.msisdn === s.msisdn) await expect(home.serviceLink(other)).toHaveClass(/\bactive\b/);
           else await expect(home.serviceLink(other)).not.toHaveClass(/\bactive\b/);
@@ -80,7 +80,7 @@ test.describe('2. Administración de servicios', () => {
     if (services.length < 2) notApplicable('La cuenta tiene un solo servicio.');
     const seen = new Map<string, string>();
     for (const s of services) {
-      await home.selectService(s);
+      await home.switchService(s);
       await expectCardShows(home, s);
       seen.set(s.msisdn, `${await home.lineNumber.innerText()}|${(await home.usageTabNames()).join(',')}|${await home.panelText()}`);
     }
@@ -90,7 +90,7 @@ test.describe('2. Administración de servicios', () => {
   test('TC-016 - El número del panel principal coincide con el servicio seleccionado', async ({ home, services }) => {
     for (const s of services) {
       await test.step(label(s), async () => {
-        await home.selectService(s);
+        await home.switchService(s);
         await expect(home.lineNumber).toHaveText(s.display);
         await expect(home.serviceLink(s)).toContainText(s.display);
       });
@@ -103,7 +103,7 @@ test.describe('2. Administración de servicios', () => {
     // Two rounds through every service, then backwards.
     const order = [...services, ...services, ...[...services].reverse()];
     for (const s of order) {
-      await home.selectService(s);
+      await home.switchService(s);
       await expectCardShows(home, s);
       const tabs = await home.usageTabNames();
       if (!firstVisit.has(s.msisdn)) firstVisit.set(s.msisdn, tabs);

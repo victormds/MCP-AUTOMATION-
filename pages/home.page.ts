@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { MiClaroService } from '../utils/services';
 
 /**
@@ -19,7 +19,15 @@ import type { MiClaroService } from '../utils/services';
  *     the class "active".
  *   - Billing card (#mcp-sc-dashboard-subcrition): "Factura" or, for prepaid, "Balance".
  *   - "Administrar servicios": li#service-list-item-id-<msisdn>; the selected
- *     service's link has the class "active".
+ *     service's link has the class "active". The page renders two copies of
+ *     this list: the desktop one (#web-sidemenu, visible) and a mobile one
+ *     (#mobile-sidemenu, hidden, items without id). Locators use the desktop one.
+ *
+ * Known defect D-07: after choosing another service, clicking the default
+ * (postpaid) service again does nothing (the switch stops on the TypeError of
+ * D-01). selectService() reloads the page in that case so tests that only need
+ * to look at a service can go on; switchService() does not, for the tests that
+ * check the switch itself.
  *
  * Side menu links are always in the DOM, off screen until the menu opens.
  * Going to the same #/ route with page.goto() does not reload the app.
@@ -115,8 +123,22 @@ export class HomePage {
     this.upToDateMessage = this.billingPane.getByText('¡Tu servicio está al día!');
     this.upToDateImage = this.billingPane.locator('img[src*="service_up_to_date"]');
 
-    this.manageServicesHeading = page.getByRole('heading', { name: 'Administrar servicios', level: 5 });
-    this.serviceItems = page.locator('li.service-list-item');
+    const servicesPanel = page.locator('#web-sidemenu');
+    this.manageServicesHeading = servicesPanel.getByRole('heading', { name: 'Administrar servicios', level: 5 });
+    this.serviceItems = servicesPanel.locator('li.service-list-item');
+  }
+
+  /** msisdn of the service selected when the page loaded. */
+  defaultMsisdn?: string;
+
+  /** True when the element is really on screen: it is the topmost element at its center. */
+  async isOnTop(locator: Locator): Promise<boolean> {
+    return locator.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !!top && (top === e || e.contains(top));
+    });
   }
 
   // ---------- navigation and waits ----------
@@ -135,14 +157,19 @@ export class HomePage {
     await expect(this.lineNumber).toBeVisible({ timeout: 30_000 });
     await this.page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {});
     await expect(this.activePanel).toBeVisible();
+    if (!this.defaultMsisdn) {
+      const id = await this.serviceItems.filter({ has: this.page.locator('a.active') }).first().getAttribute('id');
+      this.defaultMsisdn = id?.replace('service-list-item-id-', '');
+    }
   }
 
   topTab(name: 'Mis servicios' | 'Servicios de tercero'): Locator {
     return this.banner.getByText(name, { exact: true });
   }
 
+  /** Side menu option (a.navbar-link): the usage card also has a "Comprar Internet" link. */
   sideMenuLink(name: string): Locator {
-    return this.page.getByRole('link', { name: new RegExp(`^${name}`) });
+    return this.page.locator('a.navbar-link').filter({ hasText: new RegExp(`^\\s*${name}\\s*(chevron_right)?\\s*$`) }).first();
   }
 
   async closeSideMenu(): Promise<void> {
@@ -164,11 +191,47 @@ export class HomePage {
     return this.serviceItem(s).locator('a');
   }
 
-  async selectService(s: MiClaroService): Promise<void> {
-    await this.serviceLink(s).click();
-    await expect(this.lineNumber).toHaveText(s.display);
+  private async settle(): Promise<void> {
     await this.page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {});
     await expect(this.activePanel).toBeVisible();
+  }
+
+  async isSelected(s: MiClaroService): Promise<boolean> {
+    const active = /\bactive\b/.test((await this.serviceLink(s).getAttribute('class')) ?? '');
+    return active && (await this.lineNumber.innerText()).trim() === s.display;
+  }
+
+  /**
+   * Shows a service, for tests that need to look at it. If clicking it does not
+   * switch back to the default service (defect D-07), reloads the page, which
+   * opens the default service, and notes it in the report.
+   */
+  async selectService(s: MiClaroService): Promise<void> {
+    if (await this.isSelected(s)) return;
+    await this.serviceLink(s).click();
+    const switched = await expect(this.lineNumber)
+      .toHaveText(s.display, { timeout: 10_000 })
+      .then(() => true, () => false);
+    if (!switched) {
+      if (s.msisdn !== this.defaultMsisdn) {
+        throw new Error(`Selecting ${s.display} in "Administrar servicios" did not show that service.`);
+      }
+      const note = 'D-07: no se puede volver a seleccionar el servicio predeterminado desde "Administrar servicios"; se recargó la página para verlo.';
+      const notes = test.info().annotations;
+      if (!notes.some((a) => a.description === note)) notes.push({ type: 'Defecto', description: note });
+      await this.page.reload();
+      await this.waitForDashboard();
+      await expect(this.lineNumber).toHaveText(s.display);
+    }
+    await this.settle();
+  }
+
+  /** Switches service by clicking it, with no workaround: for the tests that check switching. */
+  async switchService(s: MiClaroService): Promise<void> {
+    if (await this.isSelected(s)) return;
+    await this.serviceLink(s).click({ timeout: 10_000 });
+    await expect(this.lineNumber, `"Administrar servicios" shows ${s.display} after choosing it`).toHaveText(s.display, { timeout: 15_000 });
+    await this.settle();
   }
 
   /** msisdn of every service in "Administrar servicios", in screen order. */

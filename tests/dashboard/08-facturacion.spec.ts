@@ -126,7 +126,7 @@ test.describe('8. Consulta de facturación', () => {
     const first = new Map<string, string>();
     for (const round of [1, 2]) {
       for (const s of services) {
-        await home.selectService(s);
+        await home.switchService(s);
         await expect(home.billingTitle).toHaveText(s.kind === 'prepaid' ? 'Balance' : 'Factura');
         const text = (await home.billingPane.innerText()).replace(/\s+/g, ' ').trim();
         if (round === 1) first.set(s.msisdn, text);

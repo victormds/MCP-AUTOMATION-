@@ -42,13 +42,13 @@ test.describe('9. Navegación y estabilidad', () => {
     // Reference: the tabs each service shows when loaded calmly.
     const reference = new Map<string, string[]>();
     for (const s of services) {
-      await home.selectService(s);
+      await home.selectService(s); // reference only; D-07 is checked by the fast switching below
       reference.set(s.msisdn, await home.usageTabNames());
     }
     // Fast clicks, without waiting for the data.
     const order = [...services, ...[...services].reverse(), ...services];
     for (const s of order) {
-      await home.serviceLink(s).click();
+      await home.serviceLink(s).click({ timeout: 10_000 });
       const firstTab = page.locator('#nav-tab [role="tab"]').last();
       await firstTab.click({ timeout: 5_000 }).catch(() => {});
     }
@@ -88,8 +88,9 @@ test.describe('9. Navegación y estabilidad', () => {
     await expect(home.lineNumber).toBeVisible();
     await test.step('Sin cookies de sesión, al recargar vuelve al login', async () => {
       await page.context().clearCookies();
-      await page.reload();
-      await page.waitForURL(HomePage.loginUrl, { timeout: 30_000 });
+      // The redirect to login aborts the reload navigation, so poll the URL.
+      await page.reload().catch(() => {});
+      await expect.poll(() => page.url(), { timeout: 30_000 }).toMatch(HomePage.loginUrl);
       await expect(new LoginPage(page).heading).toBeVisible();
     });
     await test.step('Si la API responde 401 durante el uso, vuelve al login', async () => {
@@ -101,7 +102,7 @@ test.describe('9. Navegación y estabilidad', () => {
         await h.goto();
         await p.route(/\/services\//, (r) => r.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
         await h.serviceLink(services[services.length - 1]).click();
-        await p.waitForURL(HomePage.loginUrl, { timeout: 30_000 });
+        await expect.poll(() => p.url(), { timeout: 30_000 }).toMatch(HomePage.loginUrl);
       } finally {
         await context.close();
       }

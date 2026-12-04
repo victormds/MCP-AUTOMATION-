@@ -3,6 +3,7 @@ import { test as setup, expect } from '@playwright/test';
 import { LoginPage } from '../pages/login.page';
 import { HomePage } from '../pages/home.page';
 import { DeviceValidationPage } from '../pages/device-validation.page';
+import { PortalPage } from '../pages/portal.page';
 import { authFile } from '../utils/auth';
 
 const username = process.env.CLARO_USERNAME ?? '';
@@ -36,16 +37,23 @@ setup('Log in and save the authenticated session', async ({ page }) => {
   await loginPage.goto();
   await loginPage.login(username, password);
 
-  // After login Mi Claro opens either the home page or, on an untrusted
-  // browser, the device validation page.
-  await page.waitForURL(
-    (url) => HomePage.url.test(url.href) || DeviceValidationPage.url.test(url.href),
-    { timeout: 30_000 },
-  );
+  // After login the SSO opens Mi Claro (home page or, on an untrusted browser,
+  // the device validation page), or stays on its portal page, where "Mi Claro"
+  // has to be chosen (this happens when the browser had expired-session cookies).
+  const isMiClaro = (href: string) => HomePage.url.test(href) || DeviceValidationPage.url.test(href);
+  await page.waitForURL((url) => isMiClaro(url.href) || PortalPage.url.test(url.href), { timeout: 30_000 });
 
-  if (DeviceValidationPage.url.test(page.url())) {
+  let app = page;
+  if (PortalPage.url.test(page.url())) {
+    const portal = new PortalPage(page);
+    await expect(portal.miClaroLink).toBeVisible();
+    app = await portal.openMiClaro();
+    await app.waitForURL((url) => isMiClaro(url.href), { timeout: 30_000 });
+  }
+
+  if (DeviceValidationPage.url.test(app.url())) {
     expect(phone, 'CLARO_PHONE must be set in .env for device validation').not.toBe('');
-    const validation = new DeviceValidationPage(page);
+    const validation = new DeviceValidationPage(app);
     await validation.chooseServiceType('Móvil');
     await validation.sendCodeTo(phone);
 
@@ -53,9 +61,9 @@ setup('Log in and save the authenticated session', async ({ page }) => {
       '\n>>> An SMS code was sent to the phone. Type it in the browser window ' +
         `(waiting up to ${SMS_CODE_WAIT_MS / 60_000} minutes).\n`,
     );
-    await page.waitForURL(HomePage.url, { timeout: SMS_CODE_WAIT_MS });
+    await app.waitForURL(HomePage.url, { timeout: SMS_CODE_WAIT_MS });
   }
 
-  expect(page.url()).toMatch(HomePage.url);
-  await page.context().storageState({ path: authFile });
+  expect(app.url()).toMatch(HomePage.url);
+  await app.context().storageState({ path: authFile });
 });

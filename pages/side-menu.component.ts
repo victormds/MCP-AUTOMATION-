@@ -2,114 +2,168 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * Side menu of Mi Claro (opened with the "menu" button, top left).
+ * Inspected in the app on 4 Dec 2026.
  *
- * Confirmed in the app (4 Dec 2026):
- *   - Main options: Mis servicios, Servicios de tercero | Pagos, Recargas,
- *     Averías, Roaming, Comprar Internet, Consultas (>).
- *   - "Consultas" opens a submenu with a back header "← Consultas" and the
- *     options Pagos, Facturas, Llamadas salientes, Solicitudes, Equipos en reparación.
- *   - Links are a.navbar-link, always in the DOM and off screen while the menu is closed.
+ *   - Options are a.navbar-link, always in the DOM and off screen while the menu
+ *     is closed: Mis servicios, Servicios de tercero | Pagos, Recargas, Averías,
+ *     Roaming, Comprar Internet, Consultas (>). The current section has the
+ *     class "active" (on the home page, "Mis servicios").
  *   - The menu closes with a click outside it; Escape does not close it.
- *   - On the home page, "Mis servicios" is shown highlighted (red, with a bar).
+ *   - "Consultas" replaces the options with a submenu: a back button
+ *     (button.drill-nav-btn "arrow_back Consultas") and Pagos, Facturas,
+ *     Llamadas salientes, Solicitudes, Equipos en reparación.
  *
- * NOT confirmed yet (the backend was down): which screen each option opens.
- * Fill in `route` and `ready` in SIDE_MENU_OPTIONS / CONSULTAS_OPTIONS once the
- * app is inspected; until then the tests run only generic checks and mark the
- * case "Pendiente de inspección".
+ * Defect D-08: once the home page has finished loading, "Consultas" does not
+ * open its submenu (the click hits the TypeError of D-01). It only opens if
+ * clicked while the page is still loading.
+ *
+ * Each destination is described by its route, page title and a main element
+ * that shows the screen loaded. The elements are labels and controls of the
+ * screen, never account data.
  */
 
 export interface MenuDestination {
   /** Option text in the menu. */
   name: string;
-  /** Expected URL after choosing it. undefined = not inspected yet. */
-  route?: RegExp;
-  /** A main element of the destination screen. undefined = not inspected yet. */
-  ready?: (page: Page) => Locator;
+  /** Hash route of the screen, to open it directly. */
+  path: string;
+  /** URL of the screen. */
+  route: RegExp;
+  /** Browser tab title of the screen. */
+  title: string;
+  /** Main elements of the screen. */
+  ready: (page: Page) => Locator[];
 }
 
 export const SIDE_MENU_OPTIONS: MenuDestination[] = [
   {
     name: 'Mis servicios',
+    path: '#/Pagina-Inicio',
     route: /#\/Pagina-Inicio/,
-    ready: (p) => p.getByRole('heading', { name: 'Administrar servicios', level: 5 }),
+    title: 'Mis Servicios - Mi Claro',
+    ready: (p) => [p.locator('#web-sidemenu').getByRole('heading', { name: 'Administrar servicios', level: 5 }), p.locator('h4.card-title')],
   },
   {
     name: 'Servicios de tercero',
+    path: '#/Servicios-Terceros',
     route: /#\/Servicios-Terceros/,
-    ready: (p) => p.getByRole('button', { name: '+ Agregar servicios' }),
+    title: 'Servicios Terceros - Mi Claro',
+    ready: (p) => [p.getByText('Servicio de tercero', { exact: true }), p.getByRole('button', { name: '+ Agregar servicios' })],
   },
-  { name: 'Pagos' },
-  { name: 'Recargas' },
-  { name: 'Averías' },
-  { name: 'Roaming' },
-  // The "Comprar Internet" link of the usage card opens #/Seleccion-Paquetes/...;
-  // not confirmed that the side menu option does the same.
-  { name: 'Comprar Internet' },
+  {
+    name: 'Pagos',
+    path: '#/Pagos',
+    route: /#\/Pagos$/,
+    title: 'Pagos - Mi Claro',
+    ready: (p) => [p.getByRole('heading', { name: 'Seleccionados', level: 5 }), p.getByRole('heading', { name: 'Método de pago', level: 5 })],
+  },
+  {
+    name: 'Recargas',
+    path: '#/Recarga',
+    route: /#\/Recarga$/,
+    title: 'Recargas - Mi Claro',
+    ready: (p) => [p.getByText('Compra de recarga'), p.getByRole('textbox', { name: 'Digita un monto' })],
+  },
+  {
+    name: 'Averías',
+    path: '#/Avería',
+    route: /#\/Aver(í|%C3%AD)a$/,
+    title: 'Consulta de Averias - Mi Claro',
+    ready: (p) => [p.getByRole('heading', { name: 'Averías', level: 2 }), p.getByRole('button', { name: '+ Crear reporte de avería' })],
+  },
+  {
+    name: 'Roaming',
+    path: '#/Roaming',
+    route: /#\/Roaming$/,
+    title: 'Roaming - Mi Claro',
+    ready: (p) => [p.getByText('Ajustes Roaming'), p.getByRole('textbox', { name: 'Seleccione o digita un número propio' })],
+  },
+  {
+    name: 'Comprar Internet',
+    path: '#/Compra-Paquetes',
+    route: /#\/Compra-Paquetes$/,
+    title: 'Compra de Internet - Mi Claro',
+    ready: (p) => [p.getByText('Internet móvil', { exact: true }), p.getByRole('button', { name: 'Seleccionar servicio' })],
+  },
 ];
 
 export const CONSULTAS_OPTIONS: MenuDestination[] = [
-  { name: 'Pagos' },
-  { name: 'Facturas' },
-  { name: 'Llamadas salientes' },
-  { name: 'Solicitudes' },
-  { name: 'Equipos en reparación' },
+  {
+    name: 'Pagos',
+    path: '#/Historial-pagos',
+    route: /#\/Historial-pagos$/,
+    title: 'Historico de pagos - Mi Claro',
+    ready: (p) => [p.getByText('Historial de pagos'), p.getByRole('textbox', { name: 'Digita un número' })],
+  },
+  {
+    name: 'Facturas',
+    path: '#/Historial-facturas',
+    route: /#\/Historial-facturas$/,
+    title: 'Historico de facturas - Mi Claro',
+    ready: (p) => [p.getByText('Historial de factura', { exact: true })],
+  },
+  {
+    name: 'Llamadas salientes',
+    path: '#/Historial-llamadas',
+    route: /#\/Historial-llamadas$/,
+    title: 'Historico de llamadas - Mi Claro',
+    ready: (p) => [p.getByText('Historial de llamadas salientes'), p.getByRole('textbox', { name: 'Digita un número' })],
+  },
+  {
+    name: 'Solicitudes',
+    path: '#/Ordenes',
+    route: /#\/Ordenes$/,
+    title: 'Ordenes - Mi Claro',
+    ready: (p) => [p.getByRole('heading', { name: 'Solicitudes', level: 2 })],
+  },
+  {
+    name: 'Equipos en reparación',
+    path: '#/Equipos-Reparacion',
+    route: /#\/Equipos-Reparacion$/,
+    title: 'Equipos en reparación - Mi Claro',
+    ready: (p) => [p.getByRole('heading', { name: 'Equipos en reparación', level: 2 })],
+  },
 ];
 
 export class SideMenu {
   readonly page: Page;
   readonly button: Locator;
   readonly links: Locator;
+  readonly consultasBack: Locator;
 
   constructor(page: Page) {
     this.page = page;
     this.button = page.getByRole('button', { name: 'menu' });
     this.links = page.locator('a.navbar-link');
+    this.consultasBack = page.locator('button.drill-nav-btn').filter({ hasText: 'Consultas' });
   }
 
-  /** Main menu option (first match: "Pagos" also exists in the Consultas submenu). */
+  /** Menu option. With the Consultas submenu open, the submenu options replace the main ones. */
   option(name: string): Locator {
     return this.links.filter({ hasText: new RegExp(`^\\s*${name}\\s*(chevron_right)?\\s*$`) }).first();
   }
 
-  /** Option of the Consultas submenu: the copy that is on screen. */
-  consultasOption(name: string): Locator {
-    return this.page
-      .locator('a, button, li, span')
-      .filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) })
-      .filter({ visible: true })
-      .last();
-  }
-
-  /** "← Consultas" header of the submenu. */
-  get consultasBack(): Locator {
-    return this.page
-      .locator('a, button, div, span')
-      .filter({ hasText: /^\s*(arrow_back|keyboard_backspace|←)?\s*Consultas\s*$/ })
-      .filter({ hasNotText: 'chevron_right' })
-      .filter({ visible: true })
-      .last();
-  }
-
   async open(): Promise<void> {
     await this.button.click();
-    await expect(this.option('Pagos')).toBeInViewport();
+    await expect(this.option('Consultas')).toBeInViewport();
   }
 
   async close(): Promise<void> {
     await this.page.mouse.click(1000, 600);
-    await expect(this.option('Pagos')).not.toBeInViewport();
+    await expect(this.option('Consultas')).not.toBeInViewport();
   }
 
   async isOpen(): Promise<boolean> {
-    return this.option('Pagos').evaluate((e) => {
+    return this.links.first().evaluate((e) => {
       const r = e.getBoundingClientRect();
       return r.right > 0 && r.left < window.innerWidth && r.width > 0;
     });
   }
 
-  async openConsultas(): Promise<void> {
+  /** Opens the menu and Consultas. Returns false when the submenu does not open (defect D-08). */
+  async openConsultas(): Promise<boolean> {
     await this.open();
     await this.option('Consultas').click();
-    await expect(this.consultasOption('Facturas')).toBeInViewport();
+    return this.consultasBack.waitFor({ timeout: 5_000 }).then(() => true, () => false);
   }
 }

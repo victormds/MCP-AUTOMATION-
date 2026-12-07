@@ -51,7 +51,7 @@ export default defineConfig({
 
   projects: [
     // Logs in once (device validation included) and saves the session.
-    // Run it with --headed the first time: a person types the SMS code.
+    // When Mi Claro asks for device validation, a window asks for the SMS code.
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,

@@ -19,7 +19,8 @@
     "test:ui": "playwright test --ui",
     "test:debug": "playwright test --debug",
     "report": "playwright show-report",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "login:fresh": "node scripts/fresh-login.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

@@ -1,4 +1,4 @@
-import { type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { APP_URL, escapeRegExp } from '../utils/env';
 
 /**
@@ -49,4 +49,45 @@ export class DeviceValidationPage {
     await this.page.getByText(DeviceValidationPage.maskPhone(phone), { exact: true }).click();
     await this.sendCodeButton.click();
   }
+
+  /** Fields of the code step: one field for the whole code, or one per digit. */
+  codeFields(): Locator {
+    return this.page.locator('input:not([type=hidden]):not([type=radio]):not([type=checkbox])').filter({ visible: true });
+  }
+
+  /**
+   * Types the SMS code a person read (step 3) and confirms it. Works with one
+   * field or one field per digit. The code is put in the fields without
+   * appearing in any report step.
+   */
+  async enterCode(code: string): Promise<void> {
+    const fields = this.codeFields();
+    await expect(fields.first(), 'the SMS code field').toBeVisible({ timeout: 30_000 });
+    const count = await fields.count();
+    const perDigit = count > 1 && (await fields.first().getAttribute('maxlength')) === '1';
+    await test.step('Type the SMS code (hidden)', async () => {
+      if (perDigit) {
+        for (let i = 0; i < Math.min(count, code.length); i++) await setHidden(fields.nth(i), code[i]);
+      } else {
+        await setHidden(fields.first(), code);
+      }
+    });
+    // Some pages confirm on their own once the code is complete.
+    const confirm = this.page.getByRole('button', { name: /validar|verificar|confirmar|continuar|enviar|aceptar|ingresar/i }).filter({ visible: true }).first();
+    if (await confirm.isVisible() && (await confirm.isEnabled())) await confirm.click();
+  }
+}
+
+/** Puts a value in a field without the value appearing in any report (as LoginPage does). */
+async function setHidden(field: Locator, value: string): Promise<void> {
+  await field.click();
+  await field.evaluate((el, v) => {
+    const input = el as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    if (setter) setter.call(input, v);
+    else input.value = v;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
 }

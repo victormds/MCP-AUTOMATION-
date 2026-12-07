@@ -105,6 +105,13 @@ Nothing is confirmed, paid, bought, deleted or added. `guardSends()` (in `fixtur
 - **No fixed pauses.** Tests wait for what they need: an element, a URL, an API answer, `networkidle` or `expect.poll` on a condition, never `waitForTimeout`. Page loads and clicks wait at most `PAGE_LOAD_TIMEOUT` and go on as soon as the page is ready.
 - **Stable locators.** Elements are found by role, label, visible text or id (page objects in `pages/`), never by position or long CSS paths.
 - **One login.** The `setup` project logs in once and saves the session (`playwright/.auth/user.json`); every other test starts from it. Only the login cases themselves log in again (LOGIN-003, LOGIN-005, LOGIN-021, LOGIN-022), with the correct password.
+- **SMS code window.** If the saved session no longer works and Mi Claro asks for device validation, `setup` sends the code to `CLARO_PHONE`. Then:
+  - A window opens on top of the others ("Mi Claro - validación del dispositivo"). Type the code from the SMS and press **Continuar**.
+  - The code is typed into the page and the run goes on.
+  - A wrong code opens the window again, up to 3 times.
+  - **Cancelar**, or 5 minutes without an answer, stops the run.
+
+  The window only appears when the login does not get straight in. The code is never printed or written to a report. To go through the validation on purpose (for example, to renew the trusted device), run `npm run login:fresh`. The window is in `utils/sms-code-prompt.ts`: Windows Forms on Windows, osascript on macOS, zenity on Linux.
 - `npm run check:stability` fails if a fixed pause, a positional locator or a `test.only` is added.
 - `npm run test:flaky` runs a group 10 times in a row without retries and lists the cases that pass in some runs and fail in others (`reports/flaky.md`). Options: `-- --group critical`, `-- --times 5`.
 

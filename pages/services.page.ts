@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { NumberPicker } from './history.page';
 
 /**
@@ -56,6 +56,131 @@ export class FaultsPage {
   serviceType(name: string): Locator {
     return this.page.getByText(name, { exact: true });
   }
+}
+
+/**
+ * The fault report wizard (#/Creación de Avería), inspected on 7 Dec 2026:
+ *
+ *   1. Creación de avería: Voz Residencial | Claro tv | Internet (only Voz Residencial works)
+ *   2. Elige un servicio: own lines ("Mis servicios") and "Servicios de tercero"
+ *      ("Reportar servicio de tercero" asks for the third-party number)
+ *   3. Tipos de averías: six faults and "Servicios opcionales" (Buzón de voz, ...)
+ *   4. Technician visit warning (RD$1,180.00 charge if the fault is not Claro's): Si / No
+ *   5. Número(s) de contacto: 1 to 3 contact numbers and a description
+ *   6. Resumen: service, fault and contact, with "Confirmar"
+ *
+ * "Confirmar" creates the report: the tests NEVER press it, and guardFaults()
+ * answers locally any request that would send something to the outage or
+ * order APIs. Every step has a back link "arrow_back <step title>".
+ */
+export class FaultWizard {
+  static readonly faultTypes = [
+    'Cable en el suelo o cortado',
+    'Línea no tiene tono',
+    'No puedo escuchar/no me escuchan',
+    'Las llamadas solo entran no salen',
+    'Ruido/cruce de líneas /se cortan las llamadas',
+    'No entran las llamadas',
+  ];
+  static readonly optionalServices = [
+    'Conoce quién llama', 'Desvío llamada', 'Doble línea', 'Llamada en Conferencia', 'Marcado Abreviado',
+    'Pin Acceso 0 y 1', 'Remarcado Automático', 'Retorno Llamadas', 'Teléfono Privado', 'Buzón de voz',
+  ];
+  static readonly voicemailFaults = [
+    'Clave no funciona', 'Da tono sin mensajes', 'Llamada despertadora no funciona',
+    'No tiene opción para dejar mensajes', 'Sale mensaje de grabación erróneo', 'Tiene mensaje sin tono',
+  ];
+
+  readonly page: Page;
+  readonly faults: FaultsPage;
+  /** Back link of the current step. */
+  readonly back: Locator;
+  readonly ownLine: Locator;
+  readonly thirdPartyReport: Locator;
+  readonly thirdPartyNumber: Locator;
+  readonly visitWarning: Locator;
+  readonly visitCharge: Locator;
+  readonly yes: Locator;
+  readonly no: Locator;
+  readonly contact: Locator;
+  readonly extraContacts: Locator;
+  readonly addContact: Locator;
+  readonly removeContact: Locator;
+  readonly description: Locator;
+  readonly next: Locator;
+  readonly confirm: Locator;
+  readonly required: Locator;
+  readonly invalid: Locator;
+
+  constructor(page: Page) {
+    this.page = page;
+    this.faults = new FaultsPage(page);
+    this.back = page.getByRole('link', { name: /^arrow_back / });
+    this.ownLine = page.getByRole('heading', { name: 'Voz Residencial', level: 4 }).first();
+    this.thirdPartyReport = page.getByText('Reportar servicio de tercero', { exact: true });
+    this.thirdPartyNumber = page.getByRole('textbox', { name: 'Digita el número del tercero' });
+    this.visitWarning = page.getByText('Este reporte conlleva visita de un técnico', { exact: true });
+    this.visitCharge = page.getByText(/se generará un cargo de RD\$1,180\.00 \(impuestos incluidos\)/);
+    this.yes = page.getByRole('button', { name: 'Si', exact: true });
+    this.no = page.getByRole('button', { name: 'No', exact: true });
+    this.contact = page.getByRole('textbox', { name: 'Digita un número de contacto' });
+    this.extraContacts = page.getByRole('textbox', { name: 'Número de contacto adicional (Opcional)' });
+    this.addContact = page.getByText('+ Agregar otro número de contacto', { exact: true });
+    this.removeContact = page.getByRole('button', { name: 'Eliminar campo' });
+    this.description = page.getByRole('textbox', { name: 'Comparte el problema que estás percibiendo' });
+    this.next = page.getByRole('button', { name: 'Siguiente', exact: true });
+    this.confirm = page.getByRole('button', { name: 'Confirmar', exact: true });
+    this.required = page.getByText('Este campo es requerido.', { exact: true });
+    this.invalid = page.getByText('Número inválido.', { exact: true });
+  }
+
+  /** Title of the current step. */
+  step(title: string): Locator {
+    return this.page.getByRole('heading', { name: title, exact: true, level: 2 });
+  }
+
+  /** A choice of a list step (service, fault type, optional service). */
+  choice(text: string): Locator {
+    return this.page.getByText(text, { exact: true });
+  }
+
+  /** From "Averías" to the service step of Voz Residencial. */
+  async toServices(): Promise<void> {
+    await this.faults.create.click();
+    await this.choice('Voz Residencial').click();
+    await this.step('Elige un servicio').waitFor();
+  }
+
+  /** From "Averías" to the fault types of the own Voz Residencial line. */
+  async toFaultTypes(): Promise<void> {
+    await this.toServices();
+    await this.ownLine.click();
+    await this.step('Tipos de averías').waitFor();
+  }
+
+  /** From "Averías" to the contact step of a fault type (answering "Si" to the visit warning). */
+  async toContact(fault = FaultWizard.faultTypes[0]): Promise<void> {
+    await this.toFaultTypes();
+    await this.choice(fault).click();
+    await this.yes.click();
+    await this.step('Número(s) de contacto').waitFor();
+  }
+}
+
+/**
+ * Safety net for the fault report tests: any request other than GET to the
+ * outage or order APIs is answered locally and recorded. The tests check the
+ * list stays empty: no fault report is ever created.
+ */
+export async function guardFaults(context: BrowserContext): Promise<string[]> {
+  const sent: string[] = [];
+  await context.route(/\/services\/(mcpoutage|mcporder)\//, (route) => {
+    const r = route.request();
+    if (r.method() === 'GET') return route.continue();
+    sent.push(`${r.method()} ${new URL(r.url()).pathname}`);
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  return sent;
 }
 
 /** "Comprar Internet" from the side menu (#/Compra-Paquetes): choose a service, then the package type. Nothing is bought. */

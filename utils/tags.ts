@@ -68,7 +68,7 @@ const POSTPROD = ids(
   // Every screen of the side menu and Consultas opens
   'TC-085..TC-091', 'TC-093..TC-097', 'TC-116', 'TC-129', 'TC-131', 'TC-140', 'TC-143',
   // Session, files, load times and security headers
-  'TC-146', 'TC-147', 'TC-155', 'TC-188', 'TC-189', 'TC-194', 'TC-200', 'TC-201',
+  'TC-146', 'TC-147', 'TC-155', 'TC-188', 'TC-189', 'TC-194', 'TC-200', 'TC-201', 'TC-221', 'TC-241', 'TC-242',
 );
 
 /** Id at the start of a test title: "TC-001 - ..." -> "TC-001". */

@@ -54,9 +54,35 @@ npx playwright test --ui       # Playwright UI mode
 npx playwright show-report     # open the HTML report
 ```
 
+### Traceability matrix (Excel)
+
+`npm run matrix` writes `reports/traceability-matrix.xlsx`:
+- **Matrix:** every automated case (taken from Playwright's own list, so none is missing) with its area, section, file, groups, type (real data or simulated), last result and date, linked defects, notes, and an **Open ↗** link to its evidence in the QA board.
+- **Defects:** severity, summary, cases, and whether each one reproduced.
+- **Summary:** totals by last result, group and area.
+
+Results come from the archived runs (`reports/runs/`); a case that never ran shows "Not run yet". Phone numbers in the notes are masked to their last 4 digits. The evidence links need the board running (`npm run board`).
+
 ### Cards and payments with fictitious data (TC-205 to TC-220)
 
 `tests/dashboard/27-card-form.spec.ts` checks the card registration form with the card networks' **test numbers** (`fixtures/payment-guard.ts`: `TEST_CARDS`) and a made-up document; `tests/mocked/28-payments-simulated.spec.ts` replaces the cards and bills the payments API returns with **fictitious** ones (`fixtures/mocks.ts`: `fakeCards`, `fakeBills`, built on the real format). "Agregar tarjeta", "Pagar" and "Comprar recarga" are never pressed, and `guardPayments()` answers in the browser any request that would send something to the payments API or the payments portal, so nothing reaches the server; every case checks nothing was sent.
+
+### Side menu flows (TC-221 to TC-244)
+
+`tests/dashboard/29-side-menu-flows.spec.ts` uses each side-menu option the way a customer would, step by step:
+
+- **Averías:** the whole fault report wizard (`pages/services.page.ts`: `FaultWizard`). It covers:
+  - the service step, with own and third-party lines; Claro tv and Internet not available;
+  - the six fault types, each with its technician-visit warning and RD$1,180.00 charge;
+  - answering "No";
+  - the optional services and the voicemail problems;
+  - contact-number validations: required, invalid, digits only, 1 to 3 numbers, add and remove;
+  - the summary and the back links;
+  - the third-party number.
+- **Consultas:** Solicitudes, Equipos en reparación, and the outgoing-calls query of every billing period.
+- **Comprar Internet:** every package type, without buying.
+
+**The fault report is never created:** "Confirmar" is never pressed, and `guardFaults()` answers in the browser any request that would send something to the outage or order APIs. Every case checks that nothing was sent. Contact numbers are made up (809-555-01xx).
 
 ### Stability (no flaky tests)
 
@@ -101,10 +127,10 @@ Every case carries tags (Playwright tags), set in one place: [utils/tags.ts](uti
 
 | Tag | Group | Cases | Run |
 |---|---|---|---|
-| `@regression` | Full Regression: every case | 232 | `npm run test:regression` |
-| `@critical` | Critical Test: login and session, service data and usage, bill, payments, recharges, main Consultas, session security | 82 | `npm run test:critical` |
+| `@regression` | Full Regression: every case | 272 | `npm run test:regression` |
+| `@critical` | Critical Test: login and session, service data and usage, bill, payments, recharges, main Consultas, session security | 92 | `npm run test:critical` |
 | `@smoke` | Smoke Test: the app is up, the login works, the main menu and its data appear (about 1 minute) | 13 | `npm run test:smoke` |
-| `@postprod` | Post Producción: after a release, the smoke cases plus every screen loading, basic security, files and load times; no mocks | 43 | `npm run test:postprod` |
+| `@postprod` | Post Producción: after a release, the smoke cases plus every screen loading, basic security, files and load times; no mocks | 46 | `npm run test:postprod` |
 
 A case can be in several groups. The setup step carries every tag, so each group logs in first. To move a case to another group, edit its id in `utils/tags.ts`. `reports/summary.md` shows the tags of each case and the count per tag.
 
@@ -192,6 +218,8 @@ fixtures/evidence.ts                      Masked screenshots, console and networ
 scripts/check-secrets.mjs                 npm run check:secrets: the password appears in no report
 scripts/flaky-check.mjs                   npm run test:flaky: a group 10 times in a row, lists flaky cases
 scripts/check-stability.mjs               npm run check:stability: no fixed pauses or positional locators
+scripts/build-matrix.mjs                  npm run matrix: traceability matrix in Excel (reports/)
+fixtures/payment-guard.ts                 Answers locally any request that would send something to payments; test card numbers
 tests/sso.spec.ts                         SSO security and negative cases (made-up user)
 pages/sso.page.ts                         SSO recovery / registration document form
 tests/logout.spec.ts                      Logout test (own session)

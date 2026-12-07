@@ -1,6 +1,6 @@
 # Menú principal Mi Claro Web – casos automatizados
 
-Estado al 4 de diciembre de 2026.
+Estado al 7 de diciembre de 2026.
 
 > **Pendiente de ejecución.** Los 82 casos están implementados y compilan (`tsc` y `playwright test --list`), pero **no se han ejecutado** contra el portal: durante la implementación había servicios del backend caídos y el login dejó de responder. El resultado esperado de cada caso viene de la inspección manual de la aplicación hecha el mismo día, con la cuenta de prueba y sus tres servicios. Hay que ejecutar la suite y confirmar o corregir esta tabla.
 
@@ -10,10 +10,10 @@ Cada caso lleva etiquetas para ejecutarlo por grupo. La clasificación está en 
 
 | Etiqueta | Grupo | Casos | Comando |
 |---|---|---|---|
-| `@regression` | Full Regression: todos los casos | 232 | `npm run test:regression` |
-| `@critical` | Critical Test: login y sesión, datos y consumos del servicio, factura, pagos, recargas, consultas principales y seguridad de la sesión | 82 | `npm run test:critical` |
+| `@regression` | Full Regression: todos los casos | 272 | `npm run test:regression` |
+| `@critical` | Critical Test: login y sesión, datos y consumos del servicio, factura, pagos, recargas, consultas principales y seguridad de la sesión | 92 | `npm run test:critical` |
 | `@smoke` | Smoke Test: la app levanta, el login funciona y el menú principal con sus datos aparece (~1 minuto) | 13 | `npm run test:smoke` |
-| `@postprod` | Post Producción: tras un despliegue, el smoke más cada pantalla cargando, la seguridad básica, los archivos y los tiempos de carga; sin mocks | 43 | `npm run test:postprod` |
+| `@postprod` | Post Producción: tras un despliegue, el smoke más cada pantalla cargando, la seguridad básica, los archivos y los tiempos de carga; sin mocks | 46 | `npm run test:postprod` |
 
 Un caso puede estar en varios grupos. El paso de setup (login) lleva todas las etiquetas, así que cada grupo inicia sesión primero.
 
@@ -153,6 +153,21 @@ Leyenda: ✅ se espera que pase · ❌ se espera que falle por un defecto · ⛔
 | TC-082 | Sin errores críticos en consola | ❌ | D-01 |
 
 La columna anterior es el resultado esperado escrito antes de ejecutar. El resultado real de cada caso, con sus notas, queda en `reports/summary.md` después de cada ejecución.
+
+## Resultado de la ejecución (7 de diciembre de 2026, 272 casos)
+
+Ejecución completa (`npm run test:regression`), con los 24 casos nuevos del menú lateral (sección 29).
+
+| Total | ✅ Pasados | 🐞 Fallan por defecto conocido | ❌ Fallidos | ⛔ Bloqueados | ➖ No aplica | ⏭️ No ejecutados |
+|---|---|---|---|---|---|---|
+| 272 | 225 (7 al reintentar) | 29 | 2 | 7 | 3 | 6 |
+
+- **Sección 29:** los 24 casos pasaron (TC-244 al reintentar). En ningún caso se envió nada a las APIs de averías ni de órdenes.
+- **❌ Fallidos por el entorno, no por la app:**
+  - TC-202: la app tardó más de 5 segundos en pintar la pantalla. Ahora espera hasta el tiempo de carga de página.
+  - TC-206: el portal de pagos no abrió. Por eso los 6 casos siguientes del formulario de tarjetas no se ejecutaron.
+  - Al repetirlos, el backend tampoco respondió en 45 segundos, así que quedan por volver a ejecutar.
+- No hay defectos nuevos. Los fallos por defecto conocido, los bloqueados y los que no aplican son los mismos que el 4 de diciembre.
 
 ## Resultado de la ejecución (4 de diciembre de 2026, 232 casos)
 
@@ -344,6 +359,45 @@ Los fallos de la sección 23 se simulan en el navegador (`page.route` y modo sin
 | TC-218 | Una factura vencida se lista con su fecha pasada | ✅ simulado (observación: sin aviso de "vencida") |
 | TC-219 | Con tarjeta elegida, Recargas ofrece «Comprar recarga» solo entre $50 y $2,000 | ✅ simulado |
 | TC-220 | Pagos sin tarjetas pide asignar una | ✅ simulado |
+
+## Sección 29 – Flujos del menú lateral (TC-221 a TC-244)
+
+Cada opción del menú lateral se usa como lo haría un cliente, paso a paso (`tests/dashboard/29-side-menu-flows.spec.ts`).
+
+**Seguridad de las pruebas de Averías:**
+- La avería **nunca se crea**: no se pulsa «Confirmar» en el Resumen.
+- Un bloqueo (`guardFaults()` en `pages/services.page.ts`) responde en el navegador cualquier envío a las APIs de averías y órdenes (`mcpoutage`, `mcporder`). Cada caso comprueba que no se envió nada.
+- Los números de contacto y de tercero son inventados (809-555-01xx).
+
+El asistente de averías tiene estos pasos:
+1. Creación de avería.
+2. Elige un servicio.
+3. Tipos de averías.
+4. Aviso de visita técnica (Si / No).
+5. Número(s) de contacto.
+6. Resumen, con el botón «Confirmar».
+
+| Caso | Escenario | Resultado |
+|---|---|---|
+| TC-221 | El paso de servicio lista la línea propia y la de tercero de Voz Residencial, cada una con su número | ✅ |
+| TC-222 | Solo Voz Residencial se puede reportar: Claro tv e Internet no abren el asistente | ✅ |
+| TC-223 | Se listan los seis tipos de avería y «Servicios opcionales» | ✅ |
+| TC-224 a TC-229 | Cada tipo de avería avisa de la visita técnica y del cargo de RD$1,180.00, y pregunta «¿Deseas continuar?» | ✅ |
+| TC-230 | Responder «No» vuelve a Averías sin crear nada | ✅ |
+| TC-231 | «Servicios opcionales» lista los 10 servicios (Buzón de voz, Doble línea, Conferencia, …) | ✅ |
+| TC-232 | «Buzón de voz» lista sus 6 problemas; al elegir uno pasa a los datos de contacto, sin visita técnica | ✅ |
+| TC-233 | El paso de contacto exige el número y la descripción | ✅ (observación: el mensaje «requerido» de la descripción no se quita al escribirla) |
+| TC-234 | Un número incompleto se rechaza con «Número inválido.» | ✅ |
+| TC-235 | El número de contacto solo admite dígitos (como máximo 10) y se muestra con formato (809) 555-0100 | ✅ |
+| TC-236 | Se agrega y se elimina un número adicional; con uno vacío no deja agregar otro | ✅ |
+| TC-237 | Como máximo 3 números de contacto | ✅ |
+| TC-238 | El Resumen muestra el servicio, la avería y el contacto; «Confirmar» habilitado y **no se pulsa** | ✅ |
+| TC-239 | Las flechas de volver recorren el asistente hasta Averías | ✅ |
+| TC-240 | Avería de tercero: el número es obligatorio; uno incompleto o que no es de Claro no avanza | ✅ |
+| TC-241 | Solicitudes lista sus solicitudes o lo dice claramente | ✅ (cuenta sin solicitudes) |
+| TC-242 | Equipos en reparación lista sus equipos o lo dice claramente | ✅ (cuenta sin equipos) |
+| TC-243 | Llamadas salientes: se consulta cada periodo de facturación de la línea postpago | ✅ |
+| TC-244 | Comprar Internet: cada tipo de paquete muestra sus paquetes, sin comprar | ✅ (observación: «Navegación días» llegó sin paquetes el 7 de diciembre) |
 
 ## Sección 26 – Seguridad de la app (TC-194 a TC-204)
 

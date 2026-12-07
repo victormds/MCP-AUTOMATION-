@@ -166,7 +166,7 @@ test.describe('26. Security of the app', () => {
       await page.goto(APP_URL + payload);
       // The app has rendered the route (a script in it would have run by then).
       await page.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
-      await expect.poll(async () => (await page.locator('body').innerText()).trim().length, { message: 'the app rendered' }).toBeGreaterThan(0);
+      await expect.poll(async () => (await page.locator('body').innerText()).trim().length, { message: 'the app rendered', timeout: PAGE_LOAD_TIMEOUT }).toBeGreaterThan(0);
     }
     expect(dialogs, 'no script ran').toBe(0);
     expect(await page.locator('img[src="x"], svg[onload]').count(), 'the URL is not added to the page as HTML').toBe(0);

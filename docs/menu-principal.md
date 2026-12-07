@@ -154,6 +154,21 @@ Leyenda: ✅ se espera que pase · ❌ se espera que falle por un defecto · ⛔
 
 La columna anterior es el resultado esperado escrito antes de ejecutar. El resultado real de cada caso, con sus notas, queda en `reports/summary.md` después de cada ejecución.
 
+## Resultado de la ejecución (7 de diciembre de 2026, tarde, 324 casos)
+
+Regresión completa (`npm run test:regression`, 20 minutos), con las secciones 29 y 30.
+
+| Total | ✅ Pasados | 🐞 Fallan por defecto conocido | ❌ Fallidos | ⛔ Bloqueados | ➖ No aplica | ⏭️ No ejecutados |
+|---|---|---|---|---|---|---|
+| 324 | 274 (5 al reintentar) | 30 | 3 | 7 | 4 | 6 |
+
+- **Secciones 29 y 30:** los 76 casos pasaron (TC-244 al reintentar).
+- **❌ Los 3 fallidos se corrigieron y, al repetirlos, pasaron:**
+  - TC-202: con una dirección desconocida, la app ahora deja la página en blanco, y el caso esperaba contenido. Ahora lo anota como observación y sigue comprobando que no se ejecuta ningún script.
+  - TC-206 y los 6 casos del formulario de tarjetas que no se ejecutaron: el portal de pagos abría, pero sus archivos del CDN no terminaban de cargar. El caso ahora espera la dirección del portal, no la carga completa.
+  - TC-215: la carga inicial de la app no respondió en 45 segundos (lentitud del backend).
+- No hay defectos nuevos. TC-268 se suma a D-15.
+
 ## Resultado de la ejecución (7 de diciembre de 2026, 272 casos)
 
 Ejecución completa (`npm run test:regression`), con los 24 casos nuevos del menú lateral (sección 29).

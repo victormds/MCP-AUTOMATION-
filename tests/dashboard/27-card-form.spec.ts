@@ -65,7 +65,8 @@ base.describe('27. Credit cards - registration form (test cards only)', () => {
     // The first click on "+ Agregar tarjeta" is sometimes lost: click until the portal opens.
     await expect(async () => {
       if (await cards.addButton.isVisible()) await cards.addButton.click({ timeout: 5_000 });
-      await page.waitForURL(CardRegistrationPage.url, { timeout: 20_000 });
+      // The portal's CDN files sometimes never finish loading: wait for the address, not the load event.
+      await page.waitForURL(CardRegistrationPage.url, { timeout: 20_000, waitUntil: 'commit' });
     }).toPass({ timeout: 3 * PAGE_LOAD_TIMEOUT, intervals: [1_000] });
     form = new CardRegistrationPage(page);
     await expect(form.cardNumber).toBeVisible({ timeout: PAGE_LOAD_TIMEOUT });

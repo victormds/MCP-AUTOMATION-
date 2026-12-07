@@ -84,6 +84,22 @@ Results come from the archived runs (`reports/runs/`); a case that never ran sho
 
 **The fault report is never created:** "Confirmar" is never pressed, and `guardFaults()` answers in the browser any request that would send something to the outage or order APIs. Every case checks that nothing was sent. Contact numbers are made up (809-555-01xx).
 
+### More side menu flows (TC-245 to TC-296)
+
+`tests/dashboard/30-side-menu-more.spec.ts` covers what section 29 did not reach:
+- **Averías:** every optional service, the third-party line of the account, and the rules for contact numbers.
+- **Llamadas salientes:** the prepaid calendar (no future dates, three months back at most, end date not before the start date), a date-range query, and clearing the number.
+- **Facturas:** a download button for every invoice, and PDFs of every service.
+- **Pagos:** the tabs, «Cambiar», and «Pagar» disabled when nothing is selected.
+- **Recargas:** the list of own lines (known defect D-15), «Seleccionar», and the number needed to buy.
+- **Roaming:** the help panel, the prepaid line's options, clearing the line, and the restart notice.
+- **Servicios de tercero:** the line menu (⋮) and the add form's document rules.
+- **Every menu screen** opened without a session goes to the login.
+- **Keyboard use** of the side menu.
+- **Mobile view:** every option.
+
+Nothing is confirmed, paid, bought, deleted or added. `guardSends()` (in `fixtures/payment-guard.ts`) answers in the browser any request other than GET to the Mi Claro APIs or the payments portal.
+
 ### Stability (no flaky tests)
 
 - **No fixed pauses.** Tests wait for what they need: an element, a URL, an API answer, `networkidle` or `expect.poll` on a condition, never `waitForTimeout`. Page loads and clicks wait at most `PAGE_LOAD_TIMEOUT` and go on as soon as the page is ready.
@@ -127,10 +143,10 @@ Every case carries tags (Playwright tags), set in one place: [utils/tags.ts](uti
 
 | Tag | Group | Cases | Run |
 |---|---|---|---|
-| `@regression` | Full Regression: every case | 272 | `npm run test:regression` |
-| `@critical` | Critical Test: login and session, service data and usage, bill, payments, recharges, main Consultas, session security | 92 | `npm run test:critical` |
+| `@regression` | Full Regression: every case | 324 | `npm run test:regression` |
+| `@critical` | Critical Test: login and session, service data and usage, bill, payments, recharges, main Consultas, session security | 103 | `npm run test:critical` |
 | `@smoke` | Smoke Test: the app is up, the login works, the main menu and its data appear (about 1 minute) | 13 | `npm run test:smoke` |
-| `@postprod` | Post Producción: after a release, the smoke cases plus every screen loading, basic security, files and load times; no mocks | 46 | `npm run test:postprod` |
+| `@postprod` | Post Producción: after a release, the smoke cases plus every screen loading, basic security, files and load times; no mocks | 57 | `npm run test:postprod` |
 
 A case can be in several groups. The setup step carries every tag, so each group logs in first. To move a case to another group, edit its id in `utils/tags.ts`. `reports/summary.md` shows the tags of each case and the count per tag.
 

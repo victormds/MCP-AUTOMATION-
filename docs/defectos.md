@@ -23,7 +23,7 @@ Encontrados por la suite automatizada (Playwright) contra producción, del 4 de 
 | D-11 | Media | "Perfil" no hace nada | TC-115 |
 | D-12 | Media | Servicios de tercero sin fecha ni monto | TC-144 |
 | D-14 | Alta | Cookies de sesión sin `Secure` | TC-149 |
-| D-15 | Baja | Número en Recargas con guion de más | TC-127 |
+| D-15 | Baja | Número en Recargas con guion de más | TC-127, TC-268 |
 | D-16 | Media | La API de login revela qué usuarios existen | LOGIN-014 |
 | D-17 | Alta | Cerrar sesión no termina la sesión en el servidor | LOGIN-022 |
 | D-18 | Baja | "Solicitudes" tarda de 6 a 10 s en mostrar su contenido | TC-191 |
@@ -122,6 +122,9 @@ D-13 se retiró: "Comprar Internet" deshabilitado en la vista móvil se debe a q
 - **Pasos:** Recargas → escribir un número de 10 dígitos en "Número del servicio".
 - **Esperado:** `(809) 913-1515`.
 - **Obtenido:** `(809) -913-1515`.
+- **También ocurre en:**
+  - la lista de números propios que ofrece Recargas (TC-268);
+  - el campo «Número de servicio» del formulario para agregar un servicio de tercero.
 
 ## D-16 – La API de login revela qué usuarios existen (enumeración)
 - **Severidad:** Media (seguridad).

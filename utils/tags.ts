@@ -59,6 +59,7 @@ const CRITICAL = ids(
   'TC-146', 'TC-147', 'TC-149', 'TC-169', 'TC-170', 'TC-196', 'TC-202',
   // Cards and payments (test cards and fictitious data)
   'TC-205', 'TC-206', 'TC-208..TC-210', 'TC-213', 'TC-214', 'TC-216', 'TC-217', 'TC-219',
+  'TC-278..TC-288',
 );
 
 const POSTPROD = ids(
@@ -68,7 +69,7 @@ const POSTPROD = ids(
   // Every screen of the side menu and Consultas opens
   'TC-085..TC-091', 'TC-093..TC-097', 'TC-116', 'TC-129', 'TC-131', 'TC-140', 'TC-143',
   // Session, files, load times and security headers
-  'TC-146', 'TC-147', 'TC-155', 'TC-188', 'TC-189', 'TC-194', 'TC-200', 'TC-201', 'TC-221', 'TC-241', 'TC-242',
+  'TC-146', 'TC-147', 'TC-155', 'TC-188', 'TC-189', 'TC-194', 'TC-200', 'TC-201', 'TC-221', 'TC-241', 'TC-242', 'TC-278..TC-288',
 );
 
 /** Id at the start of a test title: "TC-001 - ..." -> "TC-001". */

@@ -10,10 +10,10 @@ Cada caso lleva etiquetas para ejecutarlo por grupo. La clasificación está en 
 
 | Etiqueta | Grupo | Casos | Comando |
 |---|---|---|---|
-| `@regression` | Full Regression: todos los casos | 272 | `npm run test:regression` |
-| `@critical` | Critical Test: login y sesión, datos y consumos del servicio, factura, pagos, recargas, consultas principales y seguridad de la sesión | 92 | `npm run test:critical` |
+| `@regression` | Full Regression: todos los casos | 324 | `npm run test:regression` |
+| `@critical` | Critical Test: login y sesión, datos y consumos del servicio, factura, pagos, recargas, consultas principales y seguridad de la sesión | 103 | `npm run test:critical` |
 | `@smoke` | Smoke Test: la app levanta, el login funciona y el menú principal con sus datos aparece (~1 minuto) | 13 | `npm run test:smoke` |
-| `@postprod` | Post Producción: tras un despliegue, el smoke más cada pantalla cargando, la seguridad básica, los archivos y los tiempos de carga; sin mocks | 46 | `npm run test:postprod` |
+| `@postprod` | Post Producción: tras un despliegue, el smoke más cada pantalla cargando, la seguridad básica, los archivos y los tiempos de carga; sin mocks | 57 | `npm run test:postprod` |
 
 Un caso puede estar en varios grupos. El paso de setup (login) lleva todas las etiquetas, así que cada grupo inicia sesión primero.
 
@@ -199,7 +199,7 @@ Ejecución completa de todos los proyectos (`setup`, `login`, `authenticated` y 
 | D-11 | Media | **"Perfil" del menú de usuario no hace nada**: la página sigue en "Mis servicios" y no se muestra ningún perfil. | Pasar el cursor por el nombre del usuario → "Perfil". | TC-115 |
 | D-12 | Media | **"Servicios de tercero" muestra la línea del tercero sin fecha límite ni monto** ("Total a pagar RD"), mientras Pagos sí los muestra. La consulta de facturación de esa línea responde **403**. | "Servicios de tercero". | TC-144 |
 | D-14 | Alta (seguridad) | **Las cookies de sesión del SSO no tienen el atributo `Secure`** (`CLARO_SSO_ACCESS_TOKEN`, `CLARO_SSO_JWT_TOKEN`, `CLARO_SSO_JWT_REFRESH_TOKEN`...). Un navegador las enviaría también por HTTP sin cifrar. Además son legibles desde JavaScript (sin `HttpOnly`). | Herramientas de desarrollo → Aplicación → Cookies. | TC-149 |
-| D-15 | Baja | En **Recargas**, al escribir un número de 10 dígitos el campo lo muestra como **"(809) -913-1515"** (guion de más). | Recargas → escribir el número. | TC-127 |
+| D-15 | Baja | En **Recargas**, al escribir un número de 10 dígitos el campo lo muestra como **"(809) -913-1515"** (guion de más). | Recargas → escribir el número o abrir la lista de números propios. | TC-127, TC-268 |
 | D-16 | Media (seguridad) | **Enumeración de usuarios en el SSO:** con un usuario que no existe, la API de login responde **"Usuario no encontrado"** (`errorCode 17`). La pantalla muestra un mensaje genérico, pero cualquiera puede consultar la API y saber qué usuarios existen. | Login con un usuario inventado y ver la respuesta de `POST /services/ssouaa/api/authenticate`. | LOGIN-014 |
 | D-18 | Baja (rendimiento) | **"Solicitudes" tarda de 6 a 10 s en mostrar su contenido** (LCP), aunque solo dice que no hay solicitudes. Las demás pantallas están por debajo de 2.5 s. | Consultas → Solicitudes. | TC-191 |
 | D-19 | Media (seguridad) | **La página de la app no envía cabeceras de seguridad** (HSTS, anti-marcos, CSP, Referrer-Policy); el SSO sí. | Ver las cabeceras de `#/Pagina-Inicio`. | TC-194 |
@@ -398,6 +398,43 @@ El asistente de averías tiene estos pasos:
 | TC-242 | Equipos en reparación lista sus equipos o lo dice claramente | ✅ (cuenta sin equipos) |
 | TC-243 | Llamadas salientes: se consulta cada periodo de facturación de la línea postpago | ✅ |
 | TC-244 | Comprar Internet: cada tipo de paquete muestra sus paquetes, sin comprar | ✅ (observación: «Navegación días» llegó sin paquetes el 7 de diciembre) |
+
+## Sección 30 – Más flujos del menú lateral (TC-245 a TC-296)
+
+Lo que la sección 29 no alcanzaba (`tests/dashboard/30-side-menu-more.spec.ts`).
+
+Nunca se pulsan «Confirmar», «Pagar», «Seleccionar tarjeta», «Comprar recarga», «Eliminar» ni «+ Agregar servicio», y no se tocan los interruptores de roaming. Un bloqueo (`guardSends()` en `fixtures/payment-guard.ts`) responde en el navegador cualquier envío a las APIs de Mi Claro o al portal de pagos. Los casos que podrían cambiar algo comprueban que no se envió nada.
+
+| Caso | Escenario | Resultado |
+|---|---|---|
+| TC-245 a TC-253 | Cada servicio opcional (salvo Buzón de voz) pasa directo a los datos de contacto, sin visita técnica | ✅ |
+| TC-254 | La línea de tercero de la cuenta se reporta hasta el Resumen (sin confirmar) | ✅ |
+| TC-255 | El número reportado no se acepta como número de contacto | ✅ |
+| TC-256 | El mismo número de contacto dos veces | ✅ (observación: se acepta y el Resumen lo muestra dos veces) |
+| TC-257 | El calendario de llamadas de la línea prepago no ofrece fechas futuras | ✅ |
+| TC-258 | El calendario retrocede como máximo tres meses | ✅ |
+| TC-259 | La fecha final no puede ser anterior a la inicial | ✅ |
+| TC-260 | Consultar un rango de fechas muestra las llamadas o «No se encontraron registros» | ✅ |
+| TC-261 | Al borrar el número desaparecen los campos de fecha | ✅ |
+| TC-262 | Cada factura listada tiene su botón de descarga | ✅ |
+| TC-263 | La última factura de cada servicio facturado se descarga como PDF | ✅ |
+| TC-264 | La factura más antigua de la lista también se descarga como PDF | ✅ |
+| TC-265 | Las pestañas «Mis servicios» y «Servicios de Tercero» de Pagos cambian la lista | ✅ |
+| TC-266 | «Cambiar» abre «Mis tarjetas» y al volver sigue la misma tarjeta | ✅ |
+| TC-267 | Sin nada seleccionado, el total es $0.00 y «Pagar» está deshabilitado | ✅ |
+| TC-268 | Recargas ofrece las líneas prepago propias | 🐞 D-15 (guion de más en el número) |
+| TC-269 | «Seleccionar» método de pago abre «Mis tarjetas» y al volver no se compra nada | ✅ (observación: al volver, la tarjeta ya aparece asignada) |
+| TC-270 | «Comprar recarga» exige un número completo | ✅ |
+| TC-271 | El panel de ayuda de Roaming explica Postpago y Control/Prepago, y se cierra y se vuelve a abrir | ✅ |
+| TC-272 | La línea prepago muestra sus opciones de roaming (sin tocarlas) | ✅ |
+| TC-273 | Al borrar la línea se ocultan los ajustes de roaming | ✅ |
+| TC-274 | Roaming recuerda reiniciar el teléfono si ya estás fuera del país | ✅ |
+| TC-275 | El menú ⋮ de una línea de tercero ofrece solo «Eliminar» y se cierra sin eliminar | ✅ |
+| TC-276 | Una cédula incompleta se marca «Documento incompleto» y no se puede agregar | ✅ |
+| TC-277 | La cédula solo admite dígitos; el pasaporte admite letras y dígitos | ✅ |
+| TC-278 a TC-288 | Cada pantalla del menú, abierta por su dirección sin sesión, lleva al login | ✅ |
+| TC-289 | El menú lateral se usa con el teclado (Tab y Enter) | ✅ (observación: Tab también se detiene en las opciones del menú de perfil cerrado) |
+| TC-290 a TC-296 | Vista móvil: cada opción del menú lateral abre su pantalla | ✅ |
 
 ## Sección 26 – Seguridad de la app (TC-194 a TC-204)
 

@@ -33,3 +33,21 @@ export const TEST_CARDS = {
 
 /** A made-up identity document for the card form (never sent). */
 export const FAKE_DOCUMENT = '00100000001';
+
+/**
+ * Wider safety net for screens that could change the account (third-party
+ * lines, recharges, roaming, fault reports): every request other than GET to
+ * the Mi Claro APIs or the payments portal is answered locally and recorded.
+ * Session calls (uaa / token / auth) still go through, so the session is
+ * refreshed normally.
+ */
+export async function guardSends(context: BrowserContext): Promise<string[]> {
+  const attempts: string[] = [];
+  await context.route(/\/services\/|pagos\.claro\.com\.do/, (route) => {
+    const r = route.request();
+    if (r.method() === 'GET' || /uaa|token|auth/i.test(r.url())) return route.fallback();
+    attempts.push(`${r.method()} ${new URL(r.url()).pathname}`);
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  return attempts;
+}

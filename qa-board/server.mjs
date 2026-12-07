@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPORTS = path.join(ROOT, 'reports');
+const RUNS = path.join(REPORTS, 'runs');
 const PUBLIC = path.join(ROOT, 'qa-board', 'public');
 const HTML_REPORT = path.join(ROOT, 'playwright-report');
 const CLI = path.join(ROOT, 'node_modules', '@playwright', 'test', 'cli.js');
@@ -108,6 +109,21 @@ function state() {
   };
 }
 
+/** Archived runs (reports/runs/<runId>/), newest first. */
+function listRuns() {
+  if (!fs.existsSync(RUNS)) return [];
+  return fs
+    .readdirSync(RUNS)
+    .filter((d) => /^[\w-]+$/.test(d) && fs.existsSync(path.join(RUNS, d, 'summary.json')))
+    .sort()
+    .reverse()
+    .map((d) => {
+      const s = readJson(path.join(RUNS, d, 'summary.json'), null);
+      return s?.run ? { ...s.run, runId: d, hasReport: fs.existsSync(path.join(RUNS, d, 'report', 'index.html')), secrets: readJson(path.join(RUNS, d, 'secrets.json'), s.run.secrets ?? null) } : null;
+    })
+    .filter(Boolean);
+}
+
 function readBody(req) {
   return new Promise((resolve) => {
     let body = '';
@@ -138,6 +154,15 @@ const server = http.createServer(async (req, res) => {
         .map((label) => readJson(path.join(REPORTS, `latest-${label}.json`), null)?.run)
         .filter(Boolean);
       return send(res, 200, runs);
+    }
+    if (req.method === 'GET' && p === '/api/runs') return send(res, 200, listRuns());
+    const runApi = /^\/api\/runs\/([\w-]+)$/.exec(p);
+    if (req.method === 'GET' && runApi) return send(res, 200, readJson(path.join(RUNS, runApi[1], 'summary.json'), null));
+    const runReport = /^\/runs\/([\w-]+)\/report(\/.*)?$/.exec(p);
+    if (req.method === 'GET' && runReport) {
+      const base = path.join(RUNS, runReport[1], 'report');
+      if (!fs.existsSync(base)) return send(res, 404, { error: 'this run has no HTML report' });
+      return serveFile(res, base, runReport[2] || '/');
     }
     if (req.method === 'GET' && p === '/summary.md') return serveFile(res, REPORTS, 'summary.md');
     if (req.method === 'GET' && (p === '/report' || p.startsWith('/report/'))) return serveFile(res, HTML_REPORT, p.slice('/report'.length) || '/');

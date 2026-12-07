@@ -35,12 +35,18 @@ export default defineConfig({
     // element that never appears waits until the whole test times out.
     navigationTimeout: PAGE_LOAD_TIMEOUT,
     actionTimeout: PAGE_LOAD_TIMEOUT,
-    // Failure screenshots are taken in tests/login.spec.ts with the credential
-    // fields masked. Traces and videos are off because traces record the values
-    // typed into fields, which would expose the password in the report.
+    // Evidence in the HTML report (npx playwright show-report):
+    //   - every test: its steps, and a screenshot at the end with the
+    //     username and password fields covered (fixtures/evidence.ts; the
+    //     built-in screenshot option cannot cover fields, so it is off);
+    //   - a failed test also keeps its trace (steps, DOM, network), its video
+    //     and its console and network errors.
+    // Where the real password is typed (setup, LOGIN-003, LOGIN-005,
+    // LOGIN-021, LOGIN-022) trace and video are off: a trace records typed
+    // values. npm run check:secrets confirms no report contains the password.
     screenshot: 'off',
-    trace: 'off',
-    video: 'off',
+    trace: 'retain-on-failure',
+    video: 'retain-on-failure',
   },
 
   projects: [
@@ -49,30 +55,27 @@ export default defineConfig({
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } },
+      // The real password is typed: no trace, no video.
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 }, trace: 'off', video: 'off' },
     },
-    // Login page and SSO tests: they start without a session. No trace or
-    // screenshot here: credentials are typed.
+    // Login page and SSO tests: they start without a session. They type a
+    // made-up user; the cases with the real account turn trace and video off.
     {
       name: 'login',
-      testMatch: /(login|sso)\.spec\.ts/,
+      testMatch: /(login|sso)(-real)?\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } },
     },
     // Tests that start already logged in, reusing the session saved by setup.
     {
       name: 'authenticated',
-      testIgnore: [/(login|sso)\.spec\.ts/, /auth\.setup\.ts/, /[\\/]mocked[\\/]/, /[\\/]cross-browser[\\/]/],
+      testIgnore: [/(login|sso)(-real)?\.spec\.ts/, /auth\.setup\.ts/, /[\\/]mocked[\\/]/, /[\\/]cross-browser[\\/]/],
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1366, height: 900 },
         storageState: authFile,
-        // No credentials are typed in these tests, so on failure they keep a
-        // screenshot and a trace (steps, DOM, network) to see why it failed.
-        // Traces hold the session cookies and account data: they stay in
-        // test-results/ and playwright-report/, both ignored by git.
-        screenshot: 'only-on-failure',
-        trace: 'retain-on-failure',
+        // Traces and videos hold the session cookies and account data: they stay
+        // in test-results/ and playwright-report/, both ignored by git.
       },
     },
     // Cross-browser smoke: the same session in Firefox and WebKit (Safari engine).
@@ -83,14 +86,14 @@ export default defineConfig({
       // Without the Visual C++ runtime (Windows) Firefox cannot start: the case
       // then only reports itself as blocked and needs no browser.
       use: firefoxCanStart
-        ? { ...devices['Desktop Firefox'], viewport: { width: 1366, height: 900 }, storageState: authFile, screenshot: 'only-on-failure' }
+        ? { ...devices['Desktop Firefox'], viewport: { width: 1366, height: 900 }, storageState: authFile }
         : { ...devices['Desktop Chrome'] },
     },
     {
       name: 'webkit',
       testMatch: /cross-browser[\\/]webkit\.spec\.ts/,
       dependencies: ['setup'],
-      use: { ...devices['Desktop Safari'], viewport: { width: 1366, height: 900 }, storageState: authFile, screenshot: 'only-on-failure' },
+      use: { ...devices['Desktop Safari'], viewport: { width: 1366, height: 900 }, storageState: authFile },
     },
     // Scenarios the account cannot provide, with the API responses partly
     // mocked (fixtures/mocks.ts). Logged in like "authenticated".
@@ -102,8 +105,6 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         viewport: { width: 1366, height: 900 },
         storageState: authFile,
-        screenshot: 'only-on-failure',
-        trace: 'retain-on-failure',
       },
     },
   ],

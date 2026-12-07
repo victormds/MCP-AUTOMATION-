@@ -54,6 +54,25 @@ npx playwright test --ui       # Playwright UI mode
 npx playwright show-report     # open the HTML report
 ```
 
+### Stability (no flaky tests)
+
+- **No fixed pauses.** Tests wait for what they need: an element, a URL, an API answer, `networkidle` or `expect.poll` on a condition, never `waitForTimeout`. Page loads and clicks wait at most `PAGE_LOAD_TIMEOUT` and go on as soon as the page is ready.
+- **Stable locators.** Elements are found by role, label, visible text or id (page objects in `pages/`), never by position or long CSS paths.
+- **One login.** The `setup` project logs in once and saves the session (`playwright/.auth/user.json`); every other test starts from it. Only the login cases themselves log in again (LOGIN-003, LOGIN-005, LOGIN-021, LOGIN-022), with the correct password.
+- `npm run check:stability` fails if a fixed pause, a positional locator or a `test.only` is added.
+- `npm run test:flaky` runs a group 10 times in a row without retries and lists the cases that pass in some runs and fail in others (`reports/flaky.md`). Options: `-- --group critical`, `-- --times 5`.
+
+### Evidence in the report
+
+`npx playwright show-report` opens the HTML report. Every test shows its steps and a screenshot of the end screen, also when it passes. A failed test also has its **trace** (steps, DOM snapshots, network), its **video**, and its **console errors** and **network errors** (HTTP 4xx/5xx and requests with no answer) as attachments. The QA board links to this report.
+
+### The password never appears
+
+- Screenshots **cover the username and password fields** (`fixtures/evidence.ts`); in videos the characters of those fields are hidden.
+- The credentials are typed without Playwright's `fill()`, whose step title would show the value (`pages/login.page.ts`).
+- Where the real password is typed (setup, `login-real.spec.ts`, `logout.spec.ts`, `sso-real.spec.ts`) there is no trace and no video, since traces record typed values.
+- `npm run check:secrets` reads every report (`playwright-report/`, `test-results/`, `reports/`), including traces and the data inside the HTML report, and fails if the password appears in any form (as typed, URL-encoded, JSON-escaped, base64). It prints only where, never the value. Run it before sharing a report.
+
 ### QA execution board
 
 ```bash
@@ -67,9 +86,10 @@ A local dashboard (`qa-board/`, Node only, no extra dependency) to run the test 
 - **Alerts:** unexpected failures, and known defects that no longer reproduce (the app may be fixed).
 - **Last run of each group**, results by result type and by section, **trend over time** (pass rate and failures per run, per group).
 - **Known defects** with severity and whether they reproduced in the run; **cases table** with search and filters by result, tag and section.
-- Links to the Playwright HTML report (screenshots and traces of failures) and `summary.md`.
+- **Execution history:** every run (from the board or the terminal) is archived in `reports/runs/<date>-<group>/` with its full Playwright HTML report and its data; the last 20 are kept (`QA_KEEP_RUNS`). Each row shows the result and whether the password check of that report passed. **View** loads that run in the board; **Report ↗** opens its Playwright report.
+- **Report inside the board:** "Show report here" embeds the Playwright report of the run shown; the **View** link of a case opens that case in it (steps, screenshot, and for failures trace, video, console and network errors).
 
-It reads the files the summary reporter writes in `reports/` (`summary.json`, `latest-<group>.json`, `history.json`, `progress.json`), so runs started from the terminal (`npm run test:smoke`...) show up too. It only listens on 127.0.0.1 and only starts the four groups it knows: no command is built from what the browser sends. `reports/` holds account data and stays out of git.
+It reads the files the summary reporter writes in `reports/` (`summary.json`, `latest-<group>.json`, `history.json`, `progress.json`, `runs/`), so runs started from the terminal (`npm run test:smoke`...) show up too. At the end of each run the reporter copies the HTML report into the run's folder and runs `check:secrets` on it. It only listens on 127.0.0.1 and only starts the four groups it knows: no command is built from what the browser sends. `reports/` holds account data and stays out of git.
 
 ### Test groups (tags)
 
@@ -162,6 +182,12 @@ pages/side-menu.component.ts              Side menu: options, Consultas submenu,
 fixtures/mi-claro.ts                      Fixtures: services from the API, API data, console errors
 tests/auth.setup.ts                       Login + device validation, saves the session
 tests/login.spec.ts                       Login page tests (no session)
+tests/login-real.spec.ts                  LOGIN-003 with the real account (no trace, no video)
+tests/sso-real.spec.ts                    LOGIN-021, LOGIN-022 with the real account (no trace, no video)
+fixtures/evidence.ts                      Masked screenshots, console and network errors on failure
+scripts/check-secrets.mjs                 npm run check:secrets: the password appears in no report
+scripts/flaky-check.mjs                   npm run test:flaky: a group 10 times in a row, lists flaky cases
+scripts/check-stability.mjs               npm run check:stability: no fixed pauses or positional locators
 tests/sso.spec.ts                         SSO security and negative cases (made-up user)
 pages/sso.page.ts                         SSO recovery / registration document form
 tests/logout.spec.ts                      Logout test (own session)

@@ -1,4 +1,5 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test as base } from './evidence';
 import { HomePage } from '../pages/home.page';
 import { toService, type MiClaroService, type ServiceKind } from '../utils/services';
 import { PAGE_LOAD_TIMEOUT } from '../utils/env';

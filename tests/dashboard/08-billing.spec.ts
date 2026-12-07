@@ -24,6 +24,7 @@ test.describe('8. Billing', () => {
       await test.step(label(s), async () => {
         await home.selectService(s);
         await expect(home.billingCard).toBeVisible();
+        await home.waitForBilling(); // the bill card loads after the rest
         await expect(home.billingTitle).toHaveText('Factura');
         await expect(home.billingPane).toBeVisible();
       });
@@ -110,6 +111,7 @@ test.describe('8. Billing', () => {
     for (const s of prepaid) {
       await test.step(label(s), async () => {
         await home.selectService(s);
+        await home.waitForBilling(); // the bill card loads after the rest
         await expect(home.billingTitle, 'prepaid shows "Balance" instead of "Factura"').toHaveText('Balance');
         await expect(home.billingPane.getByText('Consulta de balances')).toBeVisible();
         const items = await home.readBillingItems();
@@ -129,6 +131,7 @@ test.describe('8. Billing', () => {
     for (const round of [1, 2]) {
       for (const s of services) {
         await home.switchService(s);
+        await home.waitForBilling(); // the bill card loads after the rest
         await expect(home.billingTitle).toHaveText(s.kind === 'prepaid' ? 'Balance' : 'Factura');
         const text = (await home.billingPane.innerText()).replace(/\s+/g, ' ').trim();
         if (round === 1) first.set(s.msisdn, text);

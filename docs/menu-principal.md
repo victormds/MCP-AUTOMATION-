@@ -17,6 +17,27 @@ Cada caso lleva etiquetas para ejecutarlo por grupo. La clasificación está en 
 
 Un caso puede estar en varios grupos. El paso de setup (login) lleva todas las etiquetas, así que cada grupo inicia sesión primero.
 
+## Estabilidad, evidencias y protección de la contraseña
+
+- **Sin esperas fijas:** las pruebas esperan a que aparezca lo que necesitan (un elemento, una URL, una respuesta de la API), nunca un tiempo fijo. `npm run check:stability` lo vigila.
+- **Locators estables:** por rol, etiqueta, texto visible o id, nunca por posición.
+- **Un solo login:** el setup inicia sesión una vez y todas las pruebas reutilizan esa sesión. Solo los casos de login vuelven a entrar, y siempre con la contraseña correcta.
+- **Detector de inestables:** `npm run test:flaky` ejecuta un grupo 10 veces seguidas sin reintentos y lista los casos que a veces pasan y a veces fallan (`reports/flaky.md`).
+- **Evidencias:** el reporte HTML muestra los pasos y una captura final de cada caso, también cuando pasa. Si falla, además trae el trace, el video y los errores de consola y de red.
+- **La contraseña nunca aparece:**
+  - Las capturas tapan los campos de usuario y contraseña.
+  - Las credenciales se escriben sin que el valor quede en los pasos del reporte.
+  - Donde se usa la contraseña real no se graba trace ni video.
+  - `npm run check:secrets` revisa todos los reportes (traces y datos internos del reporte HTML incluidos) y falla si la contraseña aparece de cualquier forma. Solo dice dónde, nunca el valor.
+
+## Tablero de ejecución (`npm run board`)
+
+Cada ejecución, desde el tablero o desde la terminal, queda guardada en `reports/runs/` con su reporte HTML completo (se conservan las últimas 20):
+- **Historial:** el tablero lista las ejecuciones con su resultado y si su reporte pasó la revisión de contraseña.
+- **Ver una ejecución:** «View» la carga en el tablero (indicadores, defectos, casos).
+- **Abrir el reporte:** «Report ↗» abre su reporte de Playwright; «Show report here» lo muestra dentro del tablero.
+- **Evidencias de un caso:** en la tabla de casos, «View» abre ese caso en el reporte, con sus pasos, la captura y, si falló, el trace, el video y los errores de consola y de red.
+
 ## Cómo se ejecuta
 
 ```bash

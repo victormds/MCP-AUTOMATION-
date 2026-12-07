@@ -1,5 +1,6 @@
 import fs from 'fs';
-import { test, expect, type Page, type Request } from '@playwright/test';
+import { expect, type Page, type Request } from '@playwright/test';
+import { test } from '../fixtures/evidence';
 import { LoginPage } from '../pages/login.page';
 import { HomePage } from '../pages/home.page';
 import { DocumentFormPage } from '../pages/sso.page';
@@ -14,7 +15,7 @@ import { tagsFor } from '../utils/tags';
 //
 // ACCOUNT SAFETY: the SSO locks a user after 3 failed logins. Every negative
 // case uses a MADE-UP user that does not exist; the real test account is
-// only used with its correct password (LOGIN-021, LOGIN-022). The recovery
+// only used with its correct password, in sso-real.spec.ts (LOGIN-021, LOGIN-022). The recovery
 // and registration forms are validated client-side only and never sent.
 
 const UNKNOWN_USER = 'usuario.inexistente.qa.000';
@@ -38,12 +39,6 @@ async function sessionCookies(context: import('@playwright/test').BrowserContext
   return (await context.cookies()).filter((c) => /TOKEN|JWT/i.test(c.name) && c.value).map((c) => c.name);
 }
 
-/** A context that keeps only the trusted-device id (no session), so a real login needs no SMS. */
-async function deviceOnlyContext(page: Page) {
-  test.skip(!fs.existsSync(authFile), 'No saved session: run "npm run auth" first (a new device would ask for an SMS code).');
-  const saved = JSON.parse(fs.readFileSync(authFile, 'utf8'));
-  return page.context().browser()!.newContext({ storageState: { cookies: [], origins: saved.origins } });
-}
 
 test.describe('SSO - security and negative cases', () => {
   let login: LoginPage;
@@ -152,8 +147,10 @@ test.describe('SSO - security and negative cases', () => {
       dialogs++;
       await d.dismiss();
     });
-    await fakeLogin(page, login, '<img src=x onerror=alert(1)><script>alert(2)</script>');
-    await page.waitForTimeout(2_000);
+    const req = await fakeLogin(page, login, '<img src=x onerror=alert(1)><script>alert(2)</script>');
+    // The answer arrived and the page has dealt with it.
+    await req?.response();
+    await page.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
     expect(dialogs, 'no script ran').toBe(0);
     expect(await page.locator('img[src="x"]').count(), 'the input is not added to the page as HTML').toBe(0);
     await expect(login.heading).toBeVisible();
@@ -188,77 +185,6 @@ test.describe('SSO - security and negative cases', () => {
     const res = await (await sent)?.response();
     expect(res?.status() ?? 401, 'no session for an unknown application').toBeGreaterThanOrEqual(400);
     observation('The login page opens normally with an unknown clientId; it is only rejected when the login is sent.');
-  });
-
-  // Real-account logins run one at a time: several logins of the same user
-  // at once make the SSO slow (seen in full runs).
-  test.describe('with the real account (one at a time)', () => {
-  test.describe.configure({ mode: 'serial' });
-
-  test('LOGIN-021 - After login the SSO does not send the user to a foreign site', tagsFor('LOGIN-021'), async ({ page }) => {
-    test.skip(!username || !password, 'CLARO_USERNAME / CLARO_PASSWORD are not set in .env');
-    // Correct password only: no failed attempt on the real account.
-    const context = await deviceOnlyContext(page);
-    const p = await context.newPage();
-    // The foreign site is answered locally: nothing ever reaches it.
-    let reachedForeign = '';
-    await context.route(/^https?:\/\/evil\.example\.com\//, (route) => {
-      reachedForeign = route.request().url().replace(/([?#&](code|token|access_token|jwt)=)[^&#]+/gi, '$1<hidden>');
-      return route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>foreign</h1>' });
-    });
-    try {
-      const l = new LoginPage(p);
-      await p.goto(LoginPage.path.replace(/redirectUri=[^#&]+/, 'redirectUri=https:%2F%2Fevil.example.com%2F'));
-      await l.login(username, password);
-      await p.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
-      await p.waitForTimeout(3_000);
-      if (reachedForeign) observation(`The SSO redirected to the foreign site: ${reachedForeign}`);
-      expect(reachedForeign, 'no redirect to a site that is not Claro (open redirect)').toBe('');
-      expect(new URL(p.url()).hostname, 'stays on a Claro site').toMatch(/(^|\.)claro\.com\.do$/);
-    } finally {
-      await context.close();
-    }
-  });
-
-  test('LOGIN-022 - After logout the old session cannot be used again', tagsFor('LOGIN-022'), async ({ page }) => {
-    test.skip(!username || !password, 'CLARO_USERNAME / CLARO_PASSWORD are not set in .env');
-    const context = await deviceOnlyContext(page);
-    const p = await context.newPage();
-    let reuse: Awaited<ReturnType<typeof deviceOnlyContext>> | undefined;
-    try {
-      const l = new LoginPage(p);
-      await l.goto();
-      await l.login(username, password);
-      // After login the SSO may stop on its portal page ("Mi Claro" has to be
-      // chosen) or, on an untrusted device, ask for an SMS code.
-      await p.waitForURL((u) => HomePage.url.test(u.href) || PortalPage.url.test(u.href) || DeviceValidationPage.url.test(u.href), { timeout: PAGE_LOAD_TIMEOUT });
-      let app = p;
-      if (PortalPage.url.test(p.url())) {
-        app = await new PortalPage(p).openMiClaro();
-        await app.waitForURL((u) => HomePage.url.test(u.href) || DeviceValidationPage.url.test(u.href), { timeout: PAGE_LOAD_TIMEOUT });
-      }
-      if (DeviceValidationPage.url.test(app.url())) blocked('Mi Claro asks for an SMS code on this device: run "npm run auth" again.');
-      const before = await context.storageState(); // the session as it was before logging out
-      const home = new HomePage(app);
-      await home.waitForDashboard();
-      await home.openUserMenu();
-      await home.logoutLink.click();
-      await app.waitForURL(HomePage.loginUrl, { timeout: PAGE_LOAD_TIMEOUT });
-
-      // A copy of the old cookies must not open the account any more.
-      reuse = await context.browser()!.newContext({ storageState: before });
-      const q = await reuse.newPage();
-      await q.goto(HomePage.address).catch(() => {});
-      const reopened = await q.locator('h4.card-title').waitFor({ timeout: 20_000 }).then(() => true, () => false);
-      expectedFailure('D-17');
-      expect(reopened, 'the copied session no longer opens the account').toBe(false);
-      await expect.poll(() => q.url(), { timeout: PAGE_LOAD_TIMEOUT }).toMatch(HomePage.loginUrl);
-    } finally {
-      await reuse?.close();
-      await context.close();
-    }
-  });
-
   });
 
   // ---------- account recovery and registration (never sent) ----------

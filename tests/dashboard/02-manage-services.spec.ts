@@ -11,6 +11,7 @@ async function expectCardShows(home: HomePage, s: MiClaroService): Promise<void>
   await expect(home.lineNumber, `number of ${label(s)}`).toHaveText(s.display);
   await expect(home.lineStatus, `status of ${label(s)}`).toHaveText(s.status);
   await expect(home.planName, `plan of ${label(s)}`).toHaveText(s.planName);
+  await home.waitForBilling(); // the bill card loads after the rest
   await expect(home.billingTitle, `billing section of ${label(s)}`).toHaveText(s.kind === 'prepaid' ? 'Balance' : 'Factura');
 }
 

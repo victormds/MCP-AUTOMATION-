@@ -2,6 +2,7 @@ import { test, expect } from '../../fixtures/mi-claro';
 import { HomePage } from '../../pages/home.page';
 import { expectedFailure, observation } from '../../utils/results';
 import { tagsFor } from '../../utils/tags';
+import { PAGE_LOAD_TIMEOUT } from '../../utils/env';
 
 // Section 1 - Main menu. Starts logged in (session saved by tests/auth.setup.ts).
 // Quoted strings in locators are the app's own (Spanish) UI text.
@@ -16,8 +17,8 @@ test.describe('1. Main menu', () => {
     await expect(home.lineNumber).toBeVisible();
     await expect(home.manageServicesHeading).toBeVisible();
     await expect(home.serviceItems).toHaveCount(services.length);
-    // Still on the protected route a moment later: the session is valid.
-    await page.waitForTimeout(1_000);
+    // Still on the protected route once every request has settled: the session is valid.
+    await page.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
     await expect(page).toHaveURL(HomePage.url);
   });
 

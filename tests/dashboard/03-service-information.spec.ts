@@ -133,6 +133,7 @@ test.describe('3. Service information', () => {
         await expect(home.lineNumber).toHaveText(s.display);
         await expect(home.lineStatus).toHaveText(s.status);
         await expect(home.planName).toHaveText(s.planName);
+        await home.waitForBilling(); // the bill card loads after the rest
         await expect(home.billingTitle).toHaveText(s.kind === 'prepaid' ? 'Balance' : 'Factura');
         expect(calledFor(api, '/mcpbilling/api/info/', s.msisdn), 'billing data was requested for this service').toBe(true);
       });

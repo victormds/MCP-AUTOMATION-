@@ -22,7 +22,6 @@
     <div class="run-buttons" id="run-buttons"></div>
     <button class="btn danger" id="stop" hidden>Stop run</button>
     <div class="links">
-      <a id="html-report" href="/report/" target="_blank" rel="noopener">Playwright HTML report ↗</a>
       <a href="/summary.md" target="_blank" rel="noopener">summary.md ↗</a>
     </div>
   </section>
@@ -37,7 +36,33 @@
     <pre class="log" id="live-log"></pre>
   </section>
 
-  <nav class="tabs" id="view-tabs" aria-label="Run shown"></nav>
+  <section class="card">
+    <div class="row-head">
+      <h2>Execution history</h2>
+      <span class="muted">Each run keeps its full Playwright report · the last 20 are kept</span>
+    </div>
+    <div class="table-wrap"><table id="runs"></table></div>
+  </section>
+
+  <section class="card shown-run">
+    <div>
+      <div class="muted">Showing</div>
+      <strong id="shown-title">—</strong>
+    </div>
+    <div class="shown-actions">
+      <span id="shown-secrets"></span>
+      <button class="btn" id="toggle-report">Show report here</button>
+      <a class="btn primary" id="open-report" href="#" target="_blank" rel="noopener">Open full report ↗</a>
+    </div>
+  </section>
+
+  <section class="card" id="report-card" hidden>
+    <div class="row-head">
+      <h2>Playwright report</h2>
+      <span class="muted">Steps, screenshots, videos, traces, console and network errors of each case</span>
+    </div>
+    <iframe id="report-frame" title="Playwright HTML report" class="report-frame"></iframe>
+  </section>
 
   <section class="kpis" id="kpis"></section>
   <section id="alert"></section>

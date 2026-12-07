@@ -35,8 +35,14 @@ test.describe('26. Security of the app', () => {
     try {
       // A local page (never published) that frames the app.
       await attacker.setContent(`<iframe id="f" src="${HomePage.address}" width="1000" height="700"></iframe>`);
-      await attacker.waitForTimeout(10_000);
-      const frame = attacker.frames().find((f) => f !== attacker.mainFrame());
+      // Wait until the frame has gone somewhere (the app, the SSO or the browser's "refused" page).
+      const inner = () => attacker.frames().find((f) => f !== attacker.mainFrame());
+      await expect
+        .poll(() => inner()?.url() ?? '', { message: 'the frame navigates', timeout: PAGE_LOAD_TIMEOUT })
+        .toMatch(/^(https?|chrome-error):/);
+      await inner()?.waitForLoadState('load', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
+      await attacker.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
+      const frame = inner();
       const where = frame?.url() || '(nothing loaded)';
       const accountShown = frame ? await frame.locator('h4.card-title').isVisible().catch(() => false) : false;
       // The app page itself sends no anti-framing header (D-19). Today the
@@ -138,7 +144,8 @@ test.describe('26. Security of the app', () => {
     });
     await page.reload();
     await new HomePage(page).waitForDashboard();
-    await page.waitForTimeout(2_000);
+    // Every answer received (and its body read) before looking at them.
+    await page.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
     if (!errors.length) notApplicable('No server error happened during this run.');
     const leaks = errors
       .filter((e) => /cloudapps|\.svc\b|internal|Exception|stack|<html|at [a-z]+\.[A-Za-z]+\(/i.test(e.body))
@@ -157,7 +164,9 @@ test.describe('26. Security of the app', () => {
     });
     for (const payload of ['#/<img src=x onerror=alert(1)>', '#/Pagina-Inicio?q=<script>alert(2)</script>', '#/"><svg onload=alert(3)>']) {
       await page.goto(APP_URL + payload);
-      await page.waitForTimeout(2_500);
+      // The app has rendered the route (a script in it would have run by then).
+      await page.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
+      await expect.poll(async () => (await page.locator('body').innerText()).trim().length, { message: 'the app rendered' }).toBeGreaterThan(0);
     }
     expect(dialogs, 'no script ran').toBe(0);
     expect(await page.locator('img[src="x"], svg[onload]').count(), 'the URL is not added to the page as HTML').toBe(0);

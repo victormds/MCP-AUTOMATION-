@@ -210,6 +210,17 @@ export class HomePage {
     await expect(this.activePanel).toBeVisible({ timeout: PAGE_LOAD_TIMEOUT });
   }
 
+  /**
+   * The bill card ("Factura", or "Balance" for prepaid) loads on its own,
+   * after the rest of the dashboard: wait until it shows its title. Found by
+   * npm run test:flaky (TC-010, TC-065 failed now and then on a slow backend).
+   * Only the cases that check the bill wait for it: when the billing backend
+   * is slow or down, the other cases must not depend on it.
+   */
+  async waitForBilling(): Promise<void> {
+    await expect(this.billingTitle).toHaveText(/^\s*(Factura|Balance)\s*$/, { timeout: PAGE_LOAD_TIMEOUT });
+  }
+
   async isSelected(s: MiClaroService): Promise<boolean> {
     const active = /\bactive\b/.test((await this.serviceLink(s).getAttribute('class')) ?? '');
     return active && (await this.lineNumber.innerText()).trim() === s.display;

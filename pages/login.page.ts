@@ -1,4 +1,4 @@
-import { type Locator, type Page } from '@playwright/test';
+import { test, type Locator, type Page } from '@playwright/test';
 import { APP_URL } from '../utils/env';
 
 /**
@@ -44,9 +44,31 @@ export class LoginPage {
     await this.page.goto(LoginPage.path);
   }
 
+  /**
+   * Logs in. The credentials are put in the fields without Playwright's
+   * fill(), whose step title ("Fill \"...\"") shows the value in the HTML
+   * report and in traces. The same input and change events a person's typing
+   * fires are sent, so the form behaves the same.
+   */
   async login(username: string, password: string): Promise<void> {
-    await this.usernameInput.fill(username);
-    await this.passwordInput.fill(password);
+    await test.step('Type the username and password (hidden)', async () => {
+      await this.typeHidden(this.usernameInput, username);
+      await this.typeHidden(this.passwordInput, password);
+    });
     await this.loginButton.click();
+  }
+
+  /** Puts a value in a field without the value appearing in any report. */
+  private async typeHidden(field: Locator, value: string): Promise<void> {
+    await field.click();
+    await field.evaluate((el, v) => {
+      const input = el as HTMLInputElement;
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      if (setter) setter.call(input, v);
+      else input.value = v;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      input.dispatchEvent(new Event('blur'));
+    }, value);
   }
 }

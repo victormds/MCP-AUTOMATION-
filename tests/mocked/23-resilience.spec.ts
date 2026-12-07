@@ -34,7 +34,16 @@ async function failBackend(page: Page): Promise<string[]> {
 /** What the user sees once the page has settled. */
 async function outcome(page: Page, dest?: MenuDestination): Promise<'error page' | 'screen' | 'blank' | 'still loading'> {
   await page.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
-  await page.waitForTimeout(2_000);
+  // Wait (without a fixed pause) until the page shows the error page or the
+  // screen; if it never does, the last state seen is the outcome.
+  await expect
+    .poll(() => seen(page, dest), { timeout: PAGE_LOAD_TIMEOUT / 2 })
+    .toMatch(/^(error page|screen)$/)
+    .catch(() => {});
+  return seen(page, dest);
+}
+
+async function seen(page: Page, dest?: MenuDestination): Promise<'error page' | 'screen' | 'blank' | 'still loading'> {
   if (await page.getByText(ERROR_PAGE).isVisible()) return 'error page';
   const text = (await page.locator('body').innerText()).trim();
   if (!text) return 'blank';
@@ -89,7 +98,7 @@ test.describe('23. Resilience (simulated failures)', () => {
   test('TC-186 - A slow backend shows the data once it arrives', tagsFor('TC-186'), async ({ page }) => {
     simulated('Every /services/ data call is delayed 8 seconds.');
     await page.route(/\/services\//, async (route) => {
-      if (!ESSENTIAL.test(route.request().url())) await new Promise((r) => setTimeout(r, 8_000));
+      if (!ESSENTIAL.test(route.request().url())) await new Promise((r) => setTimeout(r, 8_000)); // stability-ok: simulates a slow backend, not a wait of the test
       await route.continue();
     });
     const started = Date.now();
@@ -109,7 +118,8 @@ test.describe('23. Resilience (simulated failures)', () => {
       // Choosing another service needs the backend.
       const other = services.find((s) => s.msisdn !== home.defaultMsisdn);
       if (other) await home.serviceLink(other).click().catch(() => {});
-      await page.waitForTimeout(5_000);
+      // Offline, every request fails at once: wait until none is pending.
+      await page.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
       const text = (await page.locator('body').innerText()).trim();
       expect(text.length, 'the page is not blank while offline').toBeGreaterThan(0);
       await expect(page, 'not sent to login because of the lost connection').not.toHaveURL(HomePage.loginUrl);

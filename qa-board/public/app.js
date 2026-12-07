@@ -16,7 +16,8 @@ const ORDER = Object.keys(COLORS);
 const GROUP_ORDER = ['smoke', 'critical', 'postprod', 'regression', 'all'];
 const GROUP_NAMES = { smoke: 'Smoke Test', critical: 'Critical Test', postprod: 'Post Producción', regression: 'Full Regression', all: 'All projects' };
 
-let view = ''; // '' = the most recent run; otherwise a group label
+let view = ''; // run id shown ('' = the newest archived run)
+let runs = [];
 let summary = null;
 let history = [];
 let wasRunning = false;
@@ -71,7 +72,6 @@ async function refreshState() {
   }
   for (const b of buttons.querySelectorAll('button')) b.disabled = !!running;
   $('stop').hidden = !running;
-  $('html-report').hidden = !s.hasHtmlReport;
 
   const chip = $('status-chip');
   if (running) {
@@ -99,7 +99,11 @@ async function refreshState() {
       chip.textContent = `● Last run ${ago(summary.run.startedAt)}`;
     }
   }
-  if (wasRunning && !running) await loadData();
+  // A run just finished: show it (the newest archived run).
+  if (wasRunning && !running) {
+    view = '';
+    await loadData();
+  }
   wasRunning = !!running;
   setTimeout(refreshState, running ? 2000 : 10000);
 }
@@ -109,26 +113,91 @@ $('stop').onclick = async () => {
 
 // ---------- data ----------
 async function loadData() {
-  const [latest, hist] = await Promise.all([api('/api/latest'), api('/api/history')]);
+  const [latest, hist, list] = await Promise.all([api('/api/latest'), api('/api/history'), api('/api/runs')]);
   history = hist ?? [];
-  renderTabs(latest ?? []);
+  runs = list ?? [];
   renderGroups(latest ?? []);
-  summary = await api(`/api/summary${view ? `?label=${view}` : ''}`);
+  // The run shown: the one chosen, or the newest archived one.
+  if (!view || !runs.some((r) => r.runId === view)) view = runs[0]?.runId ?? '';
+  summary = view ? await api(`/api/runs/${encodeURIComponent(view)}`) : await api('/api/summary');
+  renderRuns();
+  renderShown();
   renderSummary();
   renderTrend();
 }
 
-function renderTabs(latest) {
-  const tabs = $('view-tabs');
-  const labels = latest.map((r) => r.label);
-  const items = [['', 'Most recent run'], ...GROUP_ORDER.filter((l) => labels.includes(l)).map((l) => [l, GROUP_NAMES[l] ?? l])];
-  tabs.innerHTML = items.map(([l, name]) => `<button data-l="${esc(l)}" class="${l === view ? 'on' : ''}">${esc(name)}</button>`).join('');
-  for (const b of tabs.querySelectorAll('button')) {
+const secretsBadge = (s) =>
+  !s ? '<span class="badge na">not checked</span>'
+    : s.ok === true ? '<span class="badge ok" title="npm run check:secrets found no password in this report">✓ no password</span>'
+      : s.ok === false ? `<span class="badge bad" title="${esc((s.password ?? []).join('\n'))}">⚠ password found</span>`
+        : '<span class="badge na">check failed</span>';
+
+function renderRuns() {
+  if (!runs.length) {
+    $('runs').innerHTML = '<tbody><tr><td class="empty">No archived run yet: start one above, or run npm run test:smoke.</td></tr></tbody>';
+    return;
+  }
+  $('runs').innerHTML = `<thead><tr><th>Date</th><th>Group</th><th>Status</th><th>Pass rate</th><th>Cases</th><th>Failed</th><th>Known defects</th><th>Duration</th><th>Report safety</th><th></th></tr></thead><tbody>${runs
+    .map((r) => {
+      const c = r.counts ?? {};
+      const ok = !c.Failed && !c['Defect no longer reproduces'];
+      return `<tr class="${r.runId === view ? 'on' : ''}">
+        <td>${esc(new Date(r.startedAt).toLocaleString())}<div class="muted">${ago(r.startedAt)}</div></td>
+        <td>${esc(GROUP_NAMES[r.label] ?? r.label)}</td>
+        <td><span class="pill" style="background:${ok ? 'var(--pass)' : 'var(--fail)'}">${ok ? 'passed' : 'failures'}</span></td>
+        <td>${passRate(c)}%</td><td>${r.total}</td><td>${c.Failed ?? 0}</td><td>${c['Failed by known defect'] ?? 0}</td>
+        <td>${dur(r.durationMs)}</td><td>${secretsBadge(r.secrets)}</td>
+        <td class="actions"><button class="link" data-run="${esc(r.runId)}">View</button>${r.hasReport ? ` · <a href="/runs/${encodeURIComponent(r.runId)}/report/" target="_blank" rel="noopener">Report ↗</a>` : ''}</td>
+      </tr>`;
+    })
+    .join('')}</tbody>`;
+  for (const b of $('runs').querySelectorAll('button[data-run]')) {
     b.onclick = () => {
-      view = b.dataset.l;
-      loadData();
+      view = b.dataset.run;
+      loadData().then(() => window.scrollTo({ top: $('kpis').offsetTop - 120, behavior: 'smooth' }));
     };
   }
+}
+
+function renderShown() {
+  const r = runs.find((x) => x.runId === view);
+  const link = $('open-report');
+  if (!r) {
+    $('shown-title').textContent = summary?.run ? `Last run (${GROUP_NAMES[summary.run.label] ?? summary.run.label})` : 'No run yet';
+    link.hidden = true;
+    $('toggle-report').hidden = true;
+    $('shown-secrets').innerHTML = '';
+    return;
+  }
+  $('shown-title').textContent = `${GROUP_NAMES[r.label] ?? r.label} · ${new Date(r.startedAt).toLocaleString()} · ${dur(r.durationMs)}`;
+  $('shown-secrets').innerHTML = secretsBadge(r.secrets);
+  link.hidden = !r.hasReport;
+  $('toggle-report').hidden = !r.hasReport;
+  link.href = `/runs/${encodeURIComponent(r.runId)}/report/`;
+  if (!$('report-card').hidden) $('report-frame').src = link.href;
+}
+
+/** Opens a case of the shown run in the Playwright report. */
+const caseLink = (testId) => (view && runs.find((r) => r.runId === view)?.hasReport ? `/runs/${encodeURIComponent(view)}/report/#?testId=${encodeURIComponent(testId)}` : '');
+
+$('toggle-report').onclick = () => {
+  const card = $('report-card');
+  card.hidden = !card.hidden;
+  $('toggle-report').textContent = card.hidden ? 'Show report here' : 'Hide report';
+  if (!card.hidden) {
+    $('report-frame').src = $('open-report').href;
+    card.scrollIntoView({ behavior: 'smooth' });
+  }
+};
+
+/** Shows a case inside the embedded report. */
+function showCase(testId) {
+  const url = caseLink(testId);
+  if (!url) return;
+  $('report-card').hidden = false;
+  $('toggle-report').textContent = 'Hide report';
+  $('report-frame').src = url;
+  $('report-card').scrollIntoView({ behavior: 'smooth' });
 }
 
 function stackBar(counts, total) {
@@ -287,7 +356,7 @@ function renderCases() {
       (!text || `${x.id} ${x.title} ${x.notes.join(' ')} ${x.error ?? ''}`.toLowerCase().includes(text)),
   );
   $('case-count').textContent = `${list.length} of ${summary.cases.length}`;
-  $('cases').innerHTML = `<thead><tr><th>ID</th><th>Case</th><th>Section</th><th>Tags</th><th>Result</th><th>Time</th><th>Notes</th></tr></thead><tbody>${list
+  $('cases').innerHTML = `<thead><tr><th>ID</th><th>Case</th><th>Section</th><th>Tags</th><th>Result</th><th>Time</th><th>Evidence</th><th>Notes</th></tr></thead><tbody>${list
     .map((x) => {
       const notes = [...x.notes, ...(x.error ? [`Error: ${x.error}`] : [])];
       const notesHtml = notes.length > 1 || notes.join('').length > 140
@@ -296,9 +365,12 @@ function renderCases() {
       return `<tr><td class="id">${esc(x.id)}</td><td>${esc(x.title.replace(/^\S+ - /, ''))}</td><td class="muted">${esc(x.section || x.project)}</td>
         <td>${x.tags.filter((t) => t !== '@regression').map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</td>
         <td><span class="pill" style="background:${COLORS[x.outcome]}">${esc(x.outcome)}</span></td>
-        <td class="muted">${x.durationMs ? dur(x.durationMs) : ''}</td><td class="notes">${notesHtml}</td></tr>`;
+        <td class="muted">${x.durationMs ? dur(x.durationMs) : ''}</td>
+        <td class="actions">${x.testId && caseLink(x.testId) ? `<button class="link" data-case="${esc(x.testId)}" title="Steps, screenshot, and on failure trace, video, console and network errors">View</button> · <a href="${caseLink(x.testId)}" target="_blank" rel="noopener">↗</a>` : ''}</td>
+        <td class="notes">${notesHtml}</td></tr>`;
     })
     .join('')}</tbody>`;
+  for (const b of $('cases').querySelectorAll('button[data-case]')) b.onclick = () => showCase(b.dataset.case);
 }
 for (const id of ['f-text', 'f-result', 'f-tag', 'f-section']) $(id).addEventListener('input', renderCases);
 

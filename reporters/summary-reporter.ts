@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { spawnSync } from 'child_process';
 import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestResult } from '@playwright/test/reporter';
 import { ANNOTATION } from '../utils/results';
 import { DEFECTS, SEVERITY, type DefectId } from '../utils/defects';
@@ -31,6 +32,8 @@ const OUTCOMES = [
 type Outcome = (typeof OUTCOMES)[number];
 
 interface Row {
+  /** Playwright's test id: opens the case in the HTML report (#?testId=...). */
+  testId: string;
   id: string;
   title: string;
   section: string;
@@ -148,7 +151,12 @@ export default class SummaryReporter implements Reporter {
 
     // ---------- data for the QA board ----------
     const counts = Object.fromEntries(OUTCOMES.map((o) => [o, count(o)]));
+    const runId = `${this.startedAt.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)}-${this.label}`;
+    const archive = this.archive(runId);
     const run = {
+      runId,
+      hasReport: archive.hasReport,
+      secrets: archive.secrets,
       label: this.label,
       status: result.status,
       startedAt: this.startedAt.toISOString(),
@@ -168,6 +176,7 @@ export default class SummaryReporter implements Reporter {
     }));
     const data = { run, defects: defectList, cases: rows };
     fs.writeFileSync(path.join(this.dir, 'summary.json'), JSON.stringify(data, null, 1), 'utf8');
+    if (archive.dir) fs.writeFileSync(path.join(archive.dir, 'summary.json'), JSON.stringify(data, null, 1), 'utf8');
     fs.writeFileSync(path.join(this.dir, `latest-${this.label}.json`), JSON.stringify(data, null, 1), 'utf8');
     const historyFile = path.join(this.dir, 'history.json');
     let history: unknown[] = [];
@@ -181,11 +190,49 @@ export default class SummaryReporter implements Reporter {
     console.log(`\nSummary: ${this.outputFile}`);
   }
 
+  /**
+   * Keeps this run: reports/runs/<runId>/ gets a copy of the Playwright HTML
+   * report (steps, screenshots, videos, traces) and, later, summary.json. The
+   * copy is checked for the password (scripts/check-secrets.mjs) and the
+   * result kept with the run. Only the last QA_KEEP_RUNS runs are kept
+   * (default 20): videos and traces take space.
+   */
+  private archive(runId: string): { dir: string; hasReport: boolean; secrets: unknown } {
+    const runs = path.join(this.dir, 'runs');
+    const dir = path.join(runs, runId);
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      const html = path.resolve('playwright-report');
+      const index = path.join(html, 'index.html');
+      // The HTML reporter (listed before this one) has written this run's report.
+      const fresh = fs.existsSync(index) && fs.statSync(index).mtimeMs >= this.startedAt.getTime();
+      if (fresh) fs.cpSync(html, path.join(dir, 'report'), { recursive: true });
+      let secrets: unknown = null;
+      if (fresh) {
+        const r = spawnSync(process.execPath, [path.resolve('scripts', 'check-secrets.mjs'), '--dir', path.join(dir, 'report'), '--json'], { encoding: 'utf8' });
+        try {
+          secrets = JSON.parse(r.stdout.trim().split('\n').pop() ?? 'null');
+        } catch {
+          secrets = { ok: null, error: 'the check did not run' };
+        }
+        fs.writeFileSync(path.join(dir, 'secrets.json'), JSON.stringify(secrets, null, 1));
+      }
+      // Retention.
+      const keep = Number(process.env.QA_KEEP_RUNS) || 20;
+      const all = fs.readdirSync(runs).filter((d) => fs.statSync(path.join(runs, d)).isDirectory()).sort();
+      for (const old of all.slice(0, Math.max(0, all.length - keep))) fs.rmSync(path.join(runs, old), { recursive: true, force: true });
+      return { dir, hasReport: fresh, secrets };
+    } catch {
+      return { dir: '', hasReport: false, secrets: null };
+    }
+  }
+
   private row(test: TestCase): Row {
     // titlePath: ['', project, file, describe..., test]
     const tp = test.titlePath();
     const section = tp.length > 4 ? tp[3] : path.basename(tp[2] ?? '').replace(/\.spec\.ts$/, '');
     const row: Row = {
+      testId: test.id,
       id: idOf(test.title),
       title: test.title,
       section,

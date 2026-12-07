@@ -130,3 +130,16 @@ details summary { cursor: pointer; color: var(--accent); }
 svg text { fill: var(--muted); font-size: 11px; }
 footer { text-align: center; margin-top: 12px; font-size: 12px; }
 .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+
+.shown-run { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.shown-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.report-frame { width: 100%; height: 78vh; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+#runs tr.on td { background: var(--bg); }
+#runs td.actions { white-space: nowrap; }
+#runs button.link, td button.link { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; padding: 0; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.badge.ok { background: #e7f6ec; color: var(--pass); }
+.badge.bad { background: #fdeaea; color: var(--fail); }
+.badge.na { background: var(--bg); color: var(--muted); }
+.dark .badge.ok { background: #1f3326; }
+.dark .badge.bad { background: #3a2020; }

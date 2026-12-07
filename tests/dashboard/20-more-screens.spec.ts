@@ -169,9 +169,11 @@ test.describe('20. More screens', () => {
     for (const name of RoamingCountriesPage.continents) await expect(c.continent(name), name).toBeVisible();
 
     // Open a continent: its countries appear.
-    const before = new Set((await page.locator('body').innerText()).split('\n').map((l) => l.trim()).filter(Boolean));
+    const beforeText = await page.locator('body').innerText();
+    const before = new Set(beforeText.split('\n').map((l) => l.trim()).filter(Boolean));
     await c.continent('América').click();
-    await page.waitForTimeout(800);
+    // Wait until the countries are on the page (the text grows).
+    await expect.poll(async () => (await page.locator('body').innerText()).length, { message: 'countries of America shown' }).toBeGreaterThan(beforeText.length);
     // The countries come as one comma-separated line.
     const added = (await page.locator('body').innerText())
       .split('\n')

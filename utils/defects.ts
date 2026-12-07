@@ -103,6 +103,14 @@ export const DEFECTS = {
     summary: 'The account API (mcpuaa/api/account, with the user\'s personal data) answers without Cache-Control: no-store, unlike every other API.',
     reproducible: true,
   },
+  'D-23': {
+    summary: 'Card registration accepts an invalid expiry month (13/30) and an expired date (01/20): "Agregar tarjeta" is enabled.',
+    reproducible: true,
+  },
+  'D-24': {
+    summary: 'Card registration recognises American Express but limits the security code to 3 digits; Amex cards have a 4-digit code.',
+    reproducible: true,
+  },
 } satisfies Record<string, KnownDefect>;
 
 export type DefectId = keyof typeof DEFECTS;
@@ -130,4 +138,6 @@ export const SEVERITY: Record<DefectId, 'high' | 'medium' | 'low'> = {
   'D-20': 'low',
   'D-21': 'medium',
   'D-22': 'medium',
+  'D-23': 'medium',
+  'D-24': 'medium',
 };

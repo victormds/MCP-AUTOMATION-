@@ -92,6 +92,29 @@
   </section>
 
   <section class="card">
+    <div class="row-head">
+      <h2>Compare runs</h2>
+      <div class="filters">
+        <select id="cmp-a" aria-label="Older run"></select>
+        <span class="muted">→</span>
+        <select id="cmp-b" aria-label="Newer run"></select>
+      </div>
+    </div>
+    <div id="compare"></div>
+  </section>
+
+  <section class="grid two">
+    <div class="card">
+      <h2>Least stable cases <span class="muted">(archived runs)</span></h2>
+      <div id="unstable"></div>
+    </div>
+    <div class="card">
+      <h2>Slowest cases <span class="muted">(average)</span></h2>
+      <div id="slowest"></div>
+    </div>
+  </section>
+
+  <section class="card">
     <h2>Known defects</h2>
     <div id="defects"></div>
   </section>

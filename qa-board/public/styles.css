@@ -143,3 +143,9 @@ footer { text-align: center; margin-top: 12px; font-size: 12px; }
 .badge.na { background: var(--bg); color: var(--muted); }
 .dark .badge.ok { background: #1f3326; }
 .dark .badge.bad { background: #3a2020; }
+
+.dots { display: inline-flex; gap: 3px; vertical-align: middle; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+#compare h3 { font-size: 14px; margin: 14px 0 6px; }
+#compare ul { margin: 0; padding-left: 18px; }
+#compare li { margin: 3px 0; }

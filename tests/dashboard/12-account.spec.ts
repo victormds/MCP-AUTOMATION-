@@ -62,8 +62,9 @@ test.describe('12. Account', () => {
     // external payments portal also gets more time.
     await page.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
     await cards.addButton.click();
-    const moved = await page.waitForURL(CardRegistrationPage.url, { timeout: 15_000 }).then(() => true, () => false);
-    if (!moved && /#\/Mis-tarjetas/.test(page.url())) await cards.addButton.click();
+    // Click again only if the click was lost (the button is still there).
+    const moved = await page.waitForURL(CardRegistrationPage.url, { timeout: 20_000 }).then(() => true, () => false);
+    if (!moved && (await cards.addButton.isVisible())) await cards.addButton.click({ timeout: 5_000 }).catch(() => {});
     await page.waitForURL(CardRegistrationPage.url, { timeout: 2 * PAGE_LOAD_TIMEOUT });
     const form = new CardRegistrationPage(page);
     expect(new URL(page.url()).protocol, 'the card form is served over HTTPS').toBe('https:');

@@ -124,6 +124,25 @@ function listRuns() {
     .filter(Boolean);
 }
 
+/**
+ * Result of every case in the archived runs, oldest first:
+ * { "<project> <id or title>": [{ runId, label, startedAt, outcome, durationMs }] }.
+ */
+function caseHistory() {
+  if (!fs.existsSync(RUNS)) return {};
+  const out = {};
+  for (const d of fs.readdirSync(RUNS).filter((x) => /^[\w-]+$/.test(x)).sort()) {
+    const s = readJson(path.join(RUNS, d, 'summary.json'), null);
+    if (!s?.cases) continue;
+    for (const c of s.cases) {
+      if (c.outcome === 'Not run') continue;
+      const key = `${c.project} ${c.id || c.title}`;
+      (out[key] ??= []).push({ runId: d, label: s.run.label, startedAt: s.run.startedAt, outcome: c.outcome, durationMs: c.durationMs, title: c.title });
+    }
+  }
+  return out;
+}
+
 function readBody(req) {
   return new Promise((resolve) => {
     let body = '';
@@ -156,6 +175,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, runs);
     }
     if (req.method === 'GET' && p === '/api/runs') return send(res, 200, listRuns());
+    if (req.method === 'GET' && p === '/api/case-history') return send(res, 200, caseHistory());
     const runApi = /^\/api\/runs\/([\w-]+)$/.exec(p);
     if (req.method === 'GET' && runApi) return send(res, 200, readJson(path.join(RUNS, runApi[1], 'summary.json'), null));
     const runReport = /^\/runs\/([\w-]+)\/report(\/.*)?$/.exec(p);

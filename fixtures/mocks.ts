@@ -29,6 +29,9 @@ export const ENDPOINT = {
  */
 export async function patchApi(page: Page, endpoint: RegExp, patch: (body: any) => any): Promise<void> {
   await page.route(endpoint, async (route) => {
+    // Only reads are patched; anything that sends goes on to the other
+    // routes (e.g. guardPayments), never straight to the server from here.
+    if (route.request().method() !== 'GET') return route.fallback();
     const response = await route.fetch();
     let body: any;
     try {
@@ -114,6 +117,70 @@ export const internetHalfAvailable = (list: any[]) =>
       availableBalanceFormatted: bytes(half),
     };
   });
+
+// ---------- cards and payments (fictitious data) ----------
+
+export const PAYMENTS_ENDPOINT = {
+  cards: /\/services\/mcppayment\/api\/payment\/method$/,
+  invoices: /\/services\/mcppayment\/api\/payment\/subscription\/invoices\/?$/,
+} as const;
+
+/** A fictitious card: last 4 digits, network, expiry (MMYY) and whether it expired. */
+export interface FakeCard {
+  last4: string;
+  network: 'VISA' | 'MASTERCARD' | 'AMEX';
+  expiry: string;
+  expired?: boolean;
+}
+
+/**
+ * Card list built on the format of the real answer (the first real card is
+ * the template), with every identifying field replaced by made-up values.
+ */
+export const fakeCards = (cards: FakeCard[]) => (real: any[]) => {
+  const t = real?.[0] ?? {};
+  return cards.map((c) => ({
+    ...t,
+    bank: 'BANCO FICTICIO QA',
+    network: c.network,
+    terminal: c.last4,
+    accountNumber: `000000000000${c.last4}`,
+    expirationDate: c.expiry,
+    expired: !!c.expired,
+    debit: false,
+    thirdparty: false,
+    ownerDocumentNumber: '00000000000',
+  }));
+};
+
+/** A fictitious pending bill: line, amount, due date (dd/mm/yyyy), own or third party. */
+export interface FakeBill {
+  msisdn: string;
+  amount: number;
+  dueDate: string;
+  thirdParty: boolean;
+  product?: string;
+  /** Billing account of the line; own bills must carry the account of an own line. */
+  ban?: string;
+}
+
+/** Pending bills built on the format of the real answer, with made-up values. */
+export const fakeBills = (bills: FakeBill[]) => (real: any[]) => {
+  const t = real?.[0] ?? {};
+  return bills.map((b, i) => ({
+    ...t,
+    ban: b.ban ?? String(900000000 + i),
+    msisdn: [b.msisdn],
+    balance: b.amount,
+    balanceWithReconnectionAmount: b.amount,
+    expectedPaymentAmount: b.amount,
+    reconnectionAmount: 0,
+    previousDueAmount: 0,
+    dueDate: b.dueDate,
+    thirdParty: b.thirdParty,
+    commercialProductName: b.product ?? 'Plan Ficticio QA',
+  }));
+};
 
 /** Not eligible for Cambiazo yet: the Cambiazo dates are in the future. */
 export const cambiazoNotEligible = (b: any) => {

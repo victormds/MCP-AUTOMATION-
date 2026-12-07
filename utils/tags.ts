@@ -57,6 +57,8 @@ const CRITICAL = ids(
   'TC-116', 'TC-119..TC-126', 'TC-129', 'TC-130', 'TC-133',
   // Session security and data consistency
   'TC-146', 'TC-147', 'TC-149', 'TC-169', 'TC-170', 'TC-196', 'TC-202',
+  // Cards and payments (test cards and fictitious data)
+  'TC-205', 'TC-206', 'TC-208..TC-210', 'TC-213', 'TC-214', 'TC-216', 'TC-217', 'TC-219',
 );
 
 const POSTPROD = ids(

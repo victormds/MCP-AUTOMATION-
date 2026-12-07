@@ -31,6 +31,8 @@ Encontrados por la suite automatizada (Playwright) contra producción, del 4 de 
 | D-20 | Baja | Script de cdnjs sin integridad (SRI) | TC-199 |
 | D-21 | Media | Los errores 500 revelan un servidor interno | TC-201 |
 | D-22 | Media | La API de la cuenta responde sin `Cache-Control: no-store` | TC-196 |
+| D-23 | Media | El registro de tarjeta acepta un mes inválido (13) y una fecha vencida | TC-209, TC-210 |
+| D-24 | Media | El registro de tarjeta limita el CVV a 3 dígitos aunque reconoce American Express (4 dígitos) | TC-211 |
 
 D-13 se retiró: "Comprar Internet" deshabilitado en la vista móvil se debe a que la cuenta no tiene tarjeta de crédito.
 
@@ -193,3 +195,26 @@ D-13 se retiró: "Comprar Internet" deshabilitado en la vista móvil se debe a q
 - **Obtenido:** sin `Cache-Control`. Los datos personales de la cuenta (nombre y demás) pueden quedar guardados en la caché del navegador o de un proxy.
 
 **Observación de seguridad:** la cookie `CLARO_SSO_ACCESS_TOKEN` dura unos **45 días**. Sumado a D-17 (cerrar sesión no la invalida en el servidor) y a D-14 (sin `Secure`), un token copiado sigue sirviendo todo ese tiempo.
+
+---
+
+## Tarjetas de crédito (sección 27)
+
+Probado solo con **números de prueba de las redes de tarjetas** (`4111 1111 1111 1111`, `5555 5555 5555 4444`, `3782 822463 10005`) y un documento inventado. Nunca se pulsó «Agregar tarjeta», y un bloqueo en el navegador respondía localmente cualquier envío al portal de pagos: no se registró ninguna tarjeta.
+
+## D-23 – El registro de tarjeta acepta un mes inválido y una tarjeta vencida
+- **Severidad:** Media.
+- **Pasos:** Mis Tarjetas → «+ Agregar tarjeta» (pagos.claro.com.do) → número de prueba Visa, vencimiento `13/30` o `01/20`, CVV `123`, documento.
+- **Esperado:** el vencimiento se marca como inválido y «Agregar tarjeta» sigue deshabilitado.
+- **Obtenido:** «Agregar tarjeta» se habilita con el mes 13 y con una fecha de 2020. No se envió para ver qué haría el servidor.
+
+## D-24 – El CVV de American Express solo admite 3 dígitos
+- **Severidad:** Media.
+- **Pasos:** el mismo formulario → número de prueba American Express (`378282246310005`) → escribir un código de 4 dígitos.
+- **Esperado:** el campo acepta los 4 dígitos del código de American Express.
+- **Obtenido:** el formulario reconoce la tarjeta (muestra el logo de American Express), pero el campo CVV tiene `maxlength="3"` y se queda con 3 dígitos. Un cliente con Amex no puede escribir su código.
+
+**Observaciones:**
+- El formulario no verifica el dígito de control (Luhn) del número: un número inválido también habilita el botón. Puede que lo valide el servidor.
+- La API de tarjetas (`mcppayment/api/payment/method`) envía en `accountNumber` un token de 16 dígitos que termina en los últimos 4 de la tarjeta, no el número real (no pasa Luhn). Es correcto; TC-205 lo vigila.
+- Con una factura vencida (simulada), Pagos muestra la fecha pasada, pero ningún aviso de «vencida».

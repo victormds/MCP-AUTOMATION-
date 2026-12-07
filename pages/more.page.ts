@@ -53,6 +53,15 @@ export class PaymentMethodPage {
     this.choose = page.getByRole('button', { name: 'Seleccionar tarjeta' });
     this.add = page.getByRole('button', { name: '+ Agregar tarjeta' });
     this.back = page.getByRole('button', { name: 'arrow_back' });
+    this.editExpired = page.getByRole('link', { name: 'Editar tarjeta' });
+  }
+
+  /** "Editar tarjeta": offered next to an expired card instead of a choice. */
+  readonly editExpired: Locator;
+
+  /** Text of each card line: "•••• 1111 12/30". */
+  async cardLines(): Promise<string[]> {
+    return (await this.cards.allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
   }
 }
 

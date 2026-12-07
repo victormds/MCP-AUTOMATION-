@@ -54,6 +54,10 @@ npx playwright test --ui       # Playwright UI mode
 npx playwright show-report     # open the HTML report
 ```
 
+### Cards and payments with fictitious data (TC-205 to TC-220)
+
+`tests/dashboard/27-card-form.spec.ts` checks the card registration form with the card networks' **test numbers** (`fixtures/payment-guard.ts`: `TEST_CARDS`) and a made-up document; `tests/mocked/28-payments-simulated.spec.ts` replaces the cards and bills the payments API returns with **fictitious** ones (`fixtures/mocks.ts`: `fakeCards`, `fakeBills`, built on the real format). "Agregar tarjeta", "Pagar" and "Comprar recarga" are never pressed, and `guardPayments()` answers in the browser any request that would send something to the payments API or the payments portal, so nothing reaches the server; every case checks nothing was sent.
+
 ### Stability (no flaky tests)
 
 - **No fixed pauses.** Tests wait for what they need: an element, a URL, an API answer, `networkidle` or `expect.poll` on a condition, never `waitForTimeout`. Page loads and clicks wait at most `PAGE_LOAD_TIMEOUT` and go on as soon as the page is ready.

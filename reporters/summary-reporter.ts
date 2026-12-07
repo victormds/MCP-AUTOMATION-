@@ -250,7 +250,7 @@ export default class SummaryReporter implements Reporter {
     const annotations = [...test.annotations, ...result.annotations];
     const seen = new Set<string>();
     for (const a of annotations) {
-      if (a.type === 'fail' || a.type === 'skip') continue; // Playwright's own; shown by the outcome
+      if (a.type === 'fail' || a.type === 'skip' || a.type === 'serial') continue; // Playwright's own; shown by the outcome or not useful
       const note = `${a.type}: ${a.description ?? ''}`;
       if (!seen.has(note)) {
         row.notes.push(note);

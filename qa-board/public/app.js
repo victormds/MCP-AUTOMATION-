@@ -113,9 +113,10 @@ $('stop').onclick = async () => {
 
 // ---------- data ----------
 async function loadData() {
-  const [latest, hist, list] = await Promise.all([api('/api/latest'), api('/api/history'), api('/api/runs')]);
+  const [latest, hist, list, perCase] = await Promise.all([api('/api/latest'), api('/api/history'), api('/api/runs'), api('/api/case-history')]);
   history = hist ?? [];
   runs = list ?? [];
+  caseHist = perCase ?? {};
   renderGroups(latest ?? []);
   // The run shown: the one chosen, or the newest archived one.
   if (!view || !runs.some((r) => r.runId === view)) view = runs[0]?.runId ?? '';
@@ -124,6 +125,93 @@ async function loadData() {
   renderShown();
   renderSummary();
   renderTrend();
+  renderStability();
+  setupCompare();
+}
+
+// ---------- history per case, comparison ----------
+let caseHist = {};
+const BAD = new Set(['Failed', 'Passed on retry']);
+const caseKey = (c) => `${c.project} ${c.id || c.title}`;
+
+/** Little coloured dots: the last results of a case, oldest first. */
+function dots(list, n = 10) {
+  return `<span class="dots">${(list ?? [])
+    .slice(-n)
+    .map((h) => `<i style="background:${COLORS[h.outcome] ?? 'var(--na)'}" title="${esc(new Date(h.startedAt).toLocaleString())} · ${esc(GROUP_NAMES[h.label] ?? h.label)} · ${esc(h.outcome)}"></i>`)
+    .join('')}</span>`;
+}
+
+function renderStability() {
+  const entries = Object.entries(caseHist).map(([key, list]) => {
+    const ran = list.filter((h) => !['Not applicable', 'Blocked', 'Skipped'].includes(h.outcome));
+    const bad = ran.filter((h) => BAD.has(h.outcome)).length;
+    const timed = list.filter((h) => h.durationMs > 0);
+    const title = list[list.length - 1]?.title ?? key.replace(/^\S+ /, '');
+    return { key, title, list, runs: ran.length, bad, rate: ran.length ? bad / ran.length : 0, avg: timed.length ? timed.reduce((a, h) => a + h.durationMs, 0) / timed.length : 0 };
+  });
+  const unstable = entries.filter((e) => e.bad > 0 && e.runs >= 2).sort((a, b) => b.rate - a.rate || b.bad - a.bad).slice(0, 10);
+  $('unstable').innerHTML = unstable.length
+    ? `<table><thead><tr><th>Case</th><th>Failed or retried</th><th>Last runs</th></tr></thead><tbody>${unstable
+        .map((e) => `<tr><td>${esc(e.title)}<div class="muted">${esc(e.key.split(' ')[0])}</div></td><td>${e.bad} of ${e.runs} (${Math.round(e.rate * 100)}%)</td><td>${dots(e.list)}</td></tr>`)
+        .join('')}</tbody></table>`
+    : '<div class="empty">No case failed or needed a retry in the archived runs.</div>';
+  const slow = entries.filter((e) => e.avg > 0).sort((a, b) => b.avg - a.avg).slice(0, 10);
+  $('slowest').innerHTML = slow.length
+    ? `<table><thead><tr><th>Case</th><th>Average</th><th>Runs</th></tr></thead><tbody>${slow
+        .map((e) => `<tr><td>${esc(e.title)}</td><td>${dur(e.avg)}</td><td>${e.list.length}</td></tr>`)
+        .join('')}</tbody></table>`
+    : '<div class="empty">No timing yet.</div>';
+}
+
+function setupCompare() {
+  const a = $('cmp-a');
+  const b = $('cmp-b');
+  const opts = runs.map((r) => `<option value="${esc(r.runId)}">${esc(new Date(r.startedAt).toLocaleString())} · ${esc(GROUP_NAMES[r.label] ?? r.label)}</option>`).join('');
+  const keepA = a.value;
+  const keepB = b.value;
+  a.innerHTML = opts;
+  b.innerHTML = opts;
+  if (runs.length < 2) {
+    $('compare').innerHTML = '<div class="empty">Two archived runs are needed to compare.</div>';
+    return;
+  }
+  // Default: the run shown against the previous run of the same group.
+  const shown = runs.find((r) => r.runId === view) ?? runs[0];
+  const prev = runs.find((r) => r.label === shown.label && r.startedAt < shown.startedAt) ?? runs.find((r) => r.runId !== shown.runId);
+  a.value = runs.some((r) => r.runId === keepA) && keepA ? keepA : prev.runId;
+  b.value = runs.some((r) => r.runId === keepB) && keepB ? keepB : shown.runId;
+  a.onchange = b.onchange = renderCompare;
+  renderCompare();
+}
+
+async function renderCompare() {
+  const [A, B] = await Promise.all([api(`/api/runs/${encodeURIComponent($('cmp-a').value)}`), api(`/api/runs/${encodeURIComponent($('cmp-b').value)}`)]);
+  if (!A?.cases || !B?.cases) return;
+  const mapA = new Map(A.cases.map((c) => [caseKey(c), c]));
+  const rows = { newFail: [], fixed: [], defectFixed: [], changed: [], slower: [] };
+  for (const c of B.cases) {
+    const old = mapA.get(caseKey(c));
+    if (!old || c.outcome === 'Not run' || old.outcome === 'Not run') continue;
+    if (BAD.has(c.outcome) && !BAD.has(old.outcome)) rows.newFail.push([old, c]);
+    else if (!BAD.has(c.outcome) && BAD.has(old.outcome)) rows.fixed.push([old, c]);
+    else if (c.outcome === 'Defect no longer reproduces' && old.outcome !== c.outcome) rows.defectFixed.push([old, c]);
+    else if (c.outcome !== old.outcome) rows.changed.push([old, c]);
+    if (old.durationMs > 0 && c.durationMs > old.durationMs * 1.5 && c.durationMs - old.durationMs > 5000) rows.slower.push([old, c]);
+  }
+  const common = B.cases.filter((c) => mapA.has(caseKey(c))).length;
+  const block = (title, list, color, fmt) =>
+    list.length
+      ? `<h3 style="color:${color}">${esc(title)} (${list.length})</h3><ul>${list.map(([o, n]) => `<li><strong>${esc(n.id || '')}</strong> ${esc(n.title.replace(/^\S+ - /, ''))} — ${fmt(o, n)}</li>`).join('')}</ul>`
+      : '';
+  const change = (o, n) => `${esc(o.outcome)} → <strong>${esc(n.outcome)}</strong>${n.error ? ` <span class="muted">${esc(n.error)}</span>` : ''}`;
+  const html =
+    block('New failures', rows.newFail, 'var(--fail)', change) +
+    block('Fixed', rows.fixed, 'var(--pass)', change) +
+    block('Known defects no longer reproduce', rows.defectFixed, 'var(--accent)', change) +
+    block('Other changes', rows.changed, 'var(--muted)', change) +
+    block('Much slower', rows.slower, 'var(--known)', (o, n) => `${dur(o.durationMs)} → <strong>${dur(n.durationMs)}</strong>`);
+  $('compare').innerHTML = `<p class="muted">${common} case(s) in both runs · pass rate ${passRate(A.run.counts)}% → ${passRate(B.run.counts)}%</p>${html || '<div class="empty">Same results in both runs.</div>'}`;
 }
 
 const secretsBadge = (s) =>
@@ -356,7 +444,7 @@ function renderCases() {
       (!text || `${x.id} ${x.title} ${x.notes.join(' ')} ${x.error ?? ''}`.toLowerCase().includes(text)),
   );
   $('case-count').textContent = `${list.length} of ${summary.cases.length}`;
-  $('cases').innerHTML = `<thead><tr><th>ID</th><th>Case</th><th>Section</th><th>Tags</th><th>Result</th><th>Time</th><th>Evidence</th><th>Notes</th></tr></thead><tbody>${list
+  $('cases').innerHTML = `<thead><tr><th>ID</th><th>Case</th><th>Section</th><th>Tags</th><th>Result</th><th>Time</th><th>History</th><th>Evidence</th><th>Notes</th></tr></thead><tbody>${list
     .map((x) => {
       const notes = [...x.notes, ...(x.error ? [`Error: ${x.error}`] : [])];
       const notesHtml = notes.length > 1 || notes.join('').length > 140
@@ -366,6 +454,7 @@ function renderCases() {
         <td>${x.tags.filter((t) => t !== '@regression').map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</td>
         <td><span class="pill" style="background:${COLORS[x.outcome]}">${esc(x.outcome)}</span></td>
         <td class="muted">${x.durationMs ? dur(x.durationMs) : ''}</td>
+        <td>${dots(caseHist[caseKey(x)])}</td>
         <td class="actions">${x.testId && caseLink(x.testId) ? `<button class="link" data-case="${esc(x.testId)}" title="Steps, screenshot, and on failure trace, video, console and network errors">View</button> · <a href="${caseLink(x.testId)}" target="_blank" rel="noopener">↗</a>` : ''}</td>
         <td class="notes">${notesHtml}</td></tr>`;
     })

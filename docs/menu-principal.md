@@ -191,6 +191,8 @@ Ejecución completa de todos los proyectos (`setup`, `login`, `authenticated` y 
 | D-20 | Baja (seguridad) | **Script de cdnjs (OverlayScrollbars) sin integridad (SRI)**; su CSS sí la tiene. | Código de la página. | TC-199 |
 | D-21 | Media (seguridad) | **Los errores 500 revelan un servidor interno**, la ruta y el HTML del error de origen. | Respuesta de `packets/summation`. | TC-201 |
 | D-22 | Media (seguridad) | **La API de la cuenta responde sin `Cache-Control: no-store`**, a diferencia de las demás. | Cabeceras de `mcpuaa/api/account`. | TC-196 |
+| D-23 | Media | **El registro de tarjeta acepta un mes inválido (13) y una fecha vencida.** | Agregar tarjeta con vencimiento 13/30 o 01/20 (tarjeta de prueba). | TC-209, TC-210 |
+| D-24 | Media | **El CVV de American Express solo admite 3 dígitos**, aunque la tarjeta se reconoce. | Agregar tarjeta con el número de prueba de Amex. | TC-211 |
 | D-17 | Alta (seguridad) | **Cerrar sesión no termina la sesión en el servidor:** una copia de las cookies tomada antes de "Cerrar sesión" sigue abriendo la cuenta después. Quien haya copiado las cookies conserva el acceso. | Copiar las cookies, cerrar sesión y abrir Mi Claro con la copia. | LOGIN-022 |
 
 D-13 se retiró: "Comprar Internet" deshabilitado en la vista móvil se debe a que la cuenta no tiene una tarjeta de crédito como método de pago (lo esperado).
@@ -317,6 +319,31 @@ Los contratos de la API se validan **de forma pasiva**: se leen las respuestas q
 | 25. Accesibilidad | `25-accessibility.spec.ts` | TC-192 login · TC-193 todas las pantallas: auditoría WCAG 2.1 A/AA con axe-core; los hallazgos quedan como observaciones |
 
 Los fallos de la sección 23 se simulan en el navegador (`page.route` y modo sin conexión); no afectan al servidor ni a la cuenta. Los reportes de defectos para desarrollo, en formato de ticket, están en [defectos.md](defectos.md).
+
+## Secciones 27 y 28 – Tarjetas de crédito y pagos con datos ficticios (TC-205 a TC-220)
+
+**Seguridad de estas pruebas:**
+- Solo se usan los **números de prueba de las redes de tarjetas** (Visa `4111 1111 1111 1111`, Mastercard `5555 5555 5555 4444`, American Express `3782 822463 10005`), un documento inventado, y tarjetas y facturas **ficticias** inyectadas en las respuestas de la API.
+- Nunca se pulsa «Agregar tarjeta», «Pagar» ni «Comprar recarga».
+- Un bloqueo (`fixtures/payment-guard.ts`) responde en el navegador cualquier envío (POST/PUT/DELETE) hacia la API de pagos o el portal pagos.claro.com.do, así que nada llega al servidor; cada caso comprueba que no se intentó enviar nada.
+
+| Caso | Escenario | Resultado |
+|---|---|---|
+| TC-205 | La API de tarjetas no envía el número completo de la tarjeta (es un token) | ✅ |
+| TC-206 / TC-207 | El formulario agrupa el número y reconoce la marca (Visa, Mastercard) | ✅ |
+| TC-208 | Rechaza letras y un CVV corto | ✅ |
+| TC-209 | Rechaza el mes 13 | 🐞 D-23 |
+| TC-210 | Rechaza una tarjeta vencida | 🐞 D-23 |
+| TC-211 | American Express admite su código de 4 dígitos | 🐞 D-24 |
+| TC-212 | Número con dígito de control (Luhn) inválido | ✅ (observación: el formulario lo acepta) |
+| TC-213 | Pagos muestra la tarjeta predeterminada enmascarada (solo los últimos 4) | ✅ simulado |
+| TC-214 | La selección de tarjeta lista todas enmascaradas con su vencimiento; una vencida no se puede elegir | ✅ simulado |
+| TC-215 | Se puede elegir otra tarjeta como método de pago | ✅ simulado |
+| TC-216 | Una factura propia pendiente se lista y al seleccionarla el total es su monto | ✅ simulado |
+| TC-217 | Varias facturas de terceros suman al centavo con «Seleccionar todo» | ✅ simulado |
+| TC-218 | Una factura vencida se lista con su fecha pasada | ✅ simulado (observación: sin aviso de "vencida") |
+| TC-219 | Con tarjeta elegida, Recargas ofrece «Comprar recarga» solo entre $50 y $2,000 | ✅ simulado |
+| TC-220 | Pagos sin tarjetas pide asignar una | ✅ simulado |
 
 ## Sección 26 – Seguridad de la app (TC-194 a TC-204)
 

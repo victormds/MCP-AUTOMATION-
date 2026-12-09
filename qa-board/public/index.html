@@ -3,136 +3,290 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>QA Execution Board – Mi Claro</title>
+  <title>QA Test Management – Mi Claro</title>
   <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body>
   <header class="top">
-    <div>
-      <h1>QA Execution Board</h1>
-      <p class="sub">Mi Claro Web · automated runs, results and defects</p>
+    <div class="brand">
+      <h1>QA Test Management</h1>
+      <p class="sub">Mi Claro Web · organise, run and monitor the automated cases</p>
     </div>
-    <div class="actions">
-      <span id="status-chip" class="chip">Loading…</span>
-      <button class="btn ghost" id="theme" title="Dark / light">◐</button>
+    <div class="top-actions">
+      <label class="env-pick" title="Environment the runs use (.env files of the project)">
+        <span>Environment</span>
+        <select id="env" aria-label="Environment"></select>
+      </label>
+      <div class="quick" id="quick">
+        <button class="btn" data-quick="smoke" title="@smoke · about 2 minutes"><i data-icon="play" data-size="12"></i> Smoke</button>
+        <button class="btn" data-quick="critical" title="@critical"><i data-icon="play" data-size="12"></i> Critical</button>
+        <button class="btn" data-quick="regression" title="@regression · every case"><i data-icon="play" data-size="12"></i> Regression</button>
+        <button class="btn" data-quick="failed" title="The failed cases of the newest run"><i data-icon="retry" data-size="14"></i> Rerun failed</button>
+      </div>
+      <button id="status-chip" class="chip" title="Go to the execution">Loading…</button>
+      <button class="btn ghost" id="theme" title="Dark / light"><i data-icon="contrast"></i></button>
     </div>
   </header>
 
-  <section class="card run-bar">
-    <div class="run-buttons" id="run-buttons"></div>
-    <button class="btn danger" id="stop" hidden>Stop run</button>
-    <div class="links">
-      <a href="/summary.md" target="_blank" rel="noopener">summary.md ↗</a>
-    </div>
-  </section>
+  <nav class="tabs" id="tabs" role="tablist">
+    <a href="#catalog" data-tab="catalog" role="tab">Test catalog <span class="count" id="tab-count-catalog"></span></a>
+    <a href="#run" data-tab="run" role="tab">Execution <span class="live-dot" id="tab-live" hidden></span></a>
+    <a href="#suites" data-tab="suites" role="tab">Suites <span class="count" id="tab-count-suites"></span></a>
+    <a href="#results" data-tab="results" role="tab">Results</a>
+    <a href="#history" data-tab="history" role="tab">History <span class="count" id="tab-count-history"></span></a>
+  </nav>
 
-  <section class="card live" id="live" hidden>
-    <div class="live-head">
-      <strong id="live-title">Running…</strong>
-      <span id="live-count"></span>
-    </div>
-    <div class="bar"><div class="bar-fill" id="live-bar"></div></div>
-    <p class="muted" id="live-current"></p>
-    <pre class="log" id="live-log"></pre>
-  </section>
+  <!-- ===================================================== catalog -->
+  <main id="tab-catalog" class="tab" hidden>
+    <section class="card toolbar">
+      <input id="c-text" type="search" placeholder="Search ID, case, describe, file…" aria-label="Search cases">
+      <select id="c-result" aria-label="Last result">
+        <option value="">Any last result</option>
+        <option value="failed">Failed last time</option>
+        <option value="known">Known defect</option>
+        <option value="passed">Passed last time</option>
+        <option value="unstable">Unstable (failed or retried in history)</option>
+        <option value="never">Never run</option>
+      </select>
+      <select id="c-tag" aria-label="Tag"><option value="">Any tag</option></select>
+      <select id="c-project" aria-label="Project"><option value="">Any project</option></select>
+      <span class="spacer"></span>
+      <span class="muted" id="c-count"></span>
+      <button class="btn small" id="c-expand">Expand all</button>
+      <button class="btn small" id="c-collapse">Collapse all</button>
+      <button class="btn small" id="c-refresh" title="Read the cases again from the test files"><i data-icon="refresh" data-size="14"></i> Refresh</button>
+    </section>
+    <div id="c-errors"></div>
+    <section id="modules" class="modules"><div class="card empty">Reading the cases from the project…</div></section>
+  </main>
 
-  <section class="card">
-    <div class="row-head">
-      <h2>Execution history</h2>
-      <span class="muted">Each run keeps its full Playwright report · the last 20 are kept</span>
-    </div>
-    <div class="table-wrap"><table id="runs"></table></div>
-  </section>
+  <div class="selbar" id="selbar" hidden>
+    <strong id="sel-count"></strong>
+    <span class="muted" id="sel-detail"></span>
+    <span class="spacer"></span>
+    <button class="btn" id="sel-clear">Clear</button>
+    <button class="btn" id="sel-save"><i data-icon="star" data-size="14"></i> Save as suite</button>
+    <button class="btn primary" id="sel-run"><i data-icon="play" data-size="12"></i> Run selected</button>
+  </div>
 
-  <section class="card shown-run">
-    <div>
-      <div class="muted">Showing</div>
-      <strong id="shown-title">—</strong>
-    </div>
-    <div class="shown-actions">
-      <span id="shown-secrets"></span>
-      <button class="btn" id="toggle-report">Show report here</button>
-      <a class="btn primary" id="open-report" href="#" target="_blank" rel="noopener">Open full report ↗</a>
-    </div>
-  </section>
-
-  <section class="card" id="report-card" hidden>
-    <div class="row-head">
-      <h2>Playwright report</h2>
-      <span class="muted">Steps, screenshots, videos, traces, console and network errors of each case</span>
-    </div>
-    <iframe id="report-frame" title="Playwright HTML report" class="report-frame"></iframe>
-  </section>
-
-  <section class="kpis" id="kpis"></section>
-  <section id="alert"></section>
-
-  <section class="grid two">
-    <div class="card">
-      <h2>Last run of each group</h2>
-      <div id="groups" class="groups"></div>
-    </div>
-    <div class="card">
-      <h2>Results by result type</h2>
-      <div id="donut"></div>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>Results by section</h2>
-    <div id="sections"></div>
-  </section>
-
-  <section class="card">
-    <div class="row-head">
-      <h2>Trend over time</h2>
-      <select id="trend-label" aria-label="Group"></select>
-    </div>
-    <div id="trend"></div>
-  </section>
-
-  <section class="card">
-    <div class="row-head">
-      <h2>Compare runs</h2>
-      <div class="filters">
-        <select id="cmp-a" aria-label="Older run"></select>
-        <span class="muted">→</span>
-        <select id="cmp-b" aria-label="Newer run"></select>
+  <!-- ===================================================== execution -->
+  <main id="tab-run" class="tab" hidden>
+    <section id="run-empty" class="card empty-state">
+      <h2>No run in progress</h2>
+      <p class="muted">Pick cases or modules in the <a href="#catalog">Test catalog</a>, run a <a href="#suites">suite</a>, or use the quick buttons at the top.</p>
+    </section>
+    <section id="run-view" hidden>
+      <div class="card run-head">
+        <div>
+          <div class="muted" id="r-kind"></div>
+          <h2 id="r-name">—</h2>
+          <div class="run-meta" id="r-meta"></div>
+        </div>
+        <div class="run-actions" id="r-actions"></div>
       </div>
-    </div>
-    <div id="compare"></div>
-  </section>
-
-  <section class="grid two">
-    <div class="card">
-      <h2>Least stable cases <span class="muted">(archived runs)</span></h2>
-      <div id="unstable"></div>
-    </div>
-    <div class="card">
-      <h2>Slowest cases <span class="muted">(average)</span></h2>
-      <div id="slowest"></div>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>Known defects</h2>
-    <div id="defects"></div>
-  </section>
-
-  <section class="card">
-    <div class="row-head">
-      <h2>Cases <span class="muted" id="case-count"></span></h2>
-      <div class="filters">
-        <input id="f-text" type="search" placeholder="Search id, case, note…" aria-label="Search">
-        <select id="f-result" aria-label="Result"><option value="">All results</option></select>
-        <select id="f-tag" aria-label="Tag"><option value="">All tags</option></select>
-        <select id="f-section" aria-label="Section"><option value="">All sections</option></select>
+      <div id="r-banner"></div>
+      <div class="card">
+        <div class="progress-head">
+          <strong id="r-pct">0%</strong>
+          <span class="muted" id="r-done"></span>
+          <span class="spacer"></span>
+          <span id="r-time" class="muted"></span>
+        </div>
+        <div class="seg-bar" id="r-bar"></div>
+        <div class="counters" id="r-counters"></div>
+        <p class="muted now" id="r-current"></p>
       </div>
-    </div>
-    <div class="table-wrap"><table id="cases"></table></div>
-  </section>
+      <div class="card">
+        <div class="row-head">
+          <h2>Cases of this run</h2>
+          <div class="chips" id="r-filter"></div>
+        </div>
+        <div class="table-wrap"><table id="r-cases"></table></div>
+      </div>
+      <details class="card" id="r-log-box">
+        <summary><strong>Console log</strong> <span class="muted">(Playwright output)</span></summary>
+        <pre class="log" id="r-log"></pre>
+      </details>
+    </section>
+  </main>
 
-  <footer class="muted">Local board · reads <code>reports/</code> · runs only on this machine</footer>
-  <script src="/assets/app.js"></script>
+  <!-- ===================================================== suites -->
+  <main id="tab-suites" class="tab" hidden>
+    <section class="row-head">
+      <p class="muted" style="margin:0">Reusable groups of cases. Built-in suites follow the tags of <code>utils/tags.ts</code>; your suites can hold whole modules (new cases join on their own), tags and single cases.</p>
+      <button class="btn primary" id="s-new"><i data-icon="plus" data-size="14"></i> New suite</button>
+    </section>
+    <section class="suite-grid" id="suites"></section>
+  </main>
+
+  <!-- ===================================================== results -->
+  <main id="tab-results" class="tab" hidden>
+    <section class="card shown-run">
+      <div>
+        <div class="muted">Showing</div>
+        <select id="res-run" aria-label="Run shown"></select>
+      </div>
+      <div class="shown-actions">
+        <span id="shown-secrets"></span>
+        <span class="export-group" id="export-group">
+          <select id="export-shots" aria-label="Screenshots in the export" title="Screenshots in the PDF and Excel">
+            <option value="all">With every screenshot</option>
+            <option value="issues">Screenshots of cases that did not pass</option>
+            <option value="none">Without screenshots</option>
+          </select>
+          <a class="btn" id="export-pdf" href="#" download title="Summary, results by module, failures, defects, every case and the screenshots"><i data-icon="download" data-size="14"></i> PDF</a>
+          <a class="btn" id="export-xlsx" href="#" download title="Sheets Summary, Cases, Defects and Screenshots"><i data-icon="download" data-size="14"></i> Excel</a>
+        </span>
+        <button class="btn" id="toggle-report">Show report here</button>
+        <a class="btn primary" id="open-report" href="#" target="_blank" rel="noopener"><i data-icon="report" data-size="14"></i> Open full report</a>
+      </div>
+    </section>
+
+    <section class="card" id="report-card" hidden>
+      <div class="row-head">
+        <h2>Playwright report</h2>
+        <span class="muted">Steps, screenshots, videos, traces, console and network errors of each case</span>
+      </div>
+      <iframe id="report-frame" title="Playwright HTML report" class="report-frame"></iframe>
+    </section>
+
+    <section class="kpis" id="kpis"></section>
+    <section id="alert"></section>
+
+    <section class="grid two">
+      <div class="card">
+        <h2>Last run of each suite</h2>
+        <div id="groups" class="groups"></div>
+      </div>
+      <div class="card">
+        <h2>Results by result type</h2>
+        <div id="donut"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Results by module</h2>
+      <div id="sections"></div>
+    </section>
+
+    <section class="card">
+      <div class="row-head">
+        <h2>Trend over time</h2>
+        <select id="trend-label" aria-label="Run type"></select>
+      </div>
+      <div id="trend"></div>
+    </section>
+
+    <section class="card">
+      <div class="row-head">
+        <h2>Compare runs</h2>
+        <div class="filters">
+          <select id="cmp-a" aria-label="Older run"></select>
+          <span class="muted">→</span>
+          <select id="cmp-b" aria-label="Newer run"></select>
+        </div>
+      </div>
+      <div id="compare"></div>
+    </section>
+
+    <section class="grid two">
+      <div class="card">
+        <h2>Least stable cases <span class="muted">(archived runs)</span></h2>
+        <div id="unstable"></div>
+      </div>
+      <div class="card">
+        <h2>Slowest cases <span class="muted">(average)</span></h2>
+        <div id="slowest"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Known defects</h2>
+      <div id="defects"></div>
+    </section>
+
+    <section class="card">
+      <div class="row-head">
+        <h2>Cases <span class="muted" id="case-count"></span></h2>
+        <div class="filters">
+          <span class="seg" role="group" aria-label="View">
+            <button class="on" data-view="table">Table</button>
+            <button data-view="gallery"><i data-icon="grid" data-size="13"></i> Screenshots</button>
+          </span>
+          <input id="f-text" type="search" placeholder="Search id, case, note…" aria-label="Search">
+          <select id="f-result" aria-label="Result"><option value="">All results</option></select>
+          <select id="f-tag" aria-label="Tag"><option value="">All tags</option></select>
+          <select id="f-section" aria-label="Module"><option value="">All modules</option></select>
+        </div>
+      </div>
+      <div class="table-wrap" id="cases-wrap"><table id="cases"></table></div>
+      <div class="gallery" id="gallery" hidden></div>
+    </section>
+  </main>
+
+  <!-- ===================================================== history -->
+  <main id="tab-history" class="tab" hidden>
+    <section class="card">
+      <div class="row-head">
+        <h2>Execution history</h2>
+        <span class="muted">Each run keeps its full Playwright report · the last 20 are kept · <a href="/summary.md" target="_blank" rel="noopener">summary.md ↗</a></span>
+      </div>
+      <div class="table-wrap"><table id="runs"></table></div>
+    </section>
+  </main>
+
+  <!-- ===================================================== suite editor -->
+  <dialog id="editor" class="editor">
+    <form method="dialog" id="ed-form">
+      <header class="row-head">
+        <h2 id="ed-title">New suite</h2>
+        <button class="btn ghost" value="cancel" formnovalidate aria-label="Close"><i data-icon="close"></i></button>
+      </header>
+      <label class="field">Name <input id="ed-name" maxlength="80" required placeholder="e.g. Critical Business Flows"></label>
+      <label class="field">Description <input id="ed-desc" maxlength="300" placeholder="What the suite covers and when to run it"></label>
+      <div class="field">Modules <span class="muted">— every case of the module, new ones included</span>
+        <div class="check-grid" id="ed-modules"></div>
+      </div>
+      <div class="field">Tags <span class="muted">— every case with the tag</span>
+        <div class="check-grid" id="ed-tags"></div>
+      </div>
+      <div class="field">Single cases
+        <input id="ed-search" type="search" placeholder="Search a case to add (ID or name)…" aria-label="Search a case">
+        <div class="ed-results" id="ed-results"></div>
+        <div class="ed-cases" id="ed-cases"></div>
+      </div>
+      <footer class="row-head">
+        <span class="muted" id="ed-total"></span>
+        <span>
+          <button class="btn" value="cancel" formnovalidate>Cancel</button>
+          <button class="btn primary" id="ed-save" value="save">Save suite</button>
+        </span>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ===================================================== screenshot viewer -->
+  <dialog id="viewer" class="viewer" aria-label="Screenshot">
+    <header class="v-head">
+      <div class="v-caption"><strong id="v-title"></strong><div class="muted small" id="v-sub"></div></div>
+      <span id="v-pill"></span>
+      <span class="spacer"></span>
+      <span class="muted small" id="v-pos"></span>
+      <a class="btn small" id="v-report" target="_blank" rel="noopener">Steps, trace and video</a>
+      <a class="btn small" id="v-open" target="_blank" rel="noopener">Full size</a>
+      <button class="btn ghost" id="v-close" aria-label="Close"></button>
+    </header>
+    <div class="v-error" id="v-error" hidden></div>
+    <div class="v-body">
+      <button class="v-nav" id="v-prev" aria-label="Previous case"></button>
+      <div class="v-stage" id="v-stage"><img id="v-img" alt=""></div>
+      <button class="v-nav" id="v-next" aria-label="Next case"></button>
+    </div>
+    <div class="v-shots" id="v-shots"></div>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <footer class="muted page-foot">Local board · runs only on this machine · one run at a time (every case uses the same test account)</footer>
+  <script type="module" src="/assets/js/main.mjs"></script>
 </body>
 </html>

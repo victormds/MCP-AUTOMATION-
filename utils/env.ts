@@ -1,7 +1,16 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
-dotenv.config({ path: path.resolve(__dirname, '..', '.env'), quiet: true });
+/**
+ * Execution environment. Without QA_ENV the suite uses .env (production, as
+ * always). With QA_ENV=<name> (the QA board sets it) it uses .env.<name>
+ * ONLY: the files are never mixed, so the credentials of one environment are
+ * never sent to another one.
+ */
+const requested = (process.env.QA_ENV ?? '').trim();
+if (requested && !/^[a-z0-9][a-z0-9-]*$/i.test(requested)) throw new Error(`QA_ENV "${requested}" is not a valid environment name`);
+export const ENV_NAME = requested || 'default';
+dotenv.config({ path: path.resolve(__dirname, '..', requested ? `.env.${requested}` : '.env'), quiet: true });
 
 const withSlash = (url: string) => (url.endsWith('/') ? url : `${url}/`);
 

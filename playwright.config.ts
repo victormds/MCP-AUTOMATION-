@@ -1,5 +1,4 @@
 import { defineConfig, devices } from '@playwright/test';
-import dotenv from 'dotenv';
 import path from 'path';
 import { authFile } from './utils/auth';
 import { PAGE_LOAD_TIMEOUT, SSO_URL } from './utils/env'; // also loads .env
@@ -7,8 +6,6 @@ import fs from 'fs';
 
 const firefoxCanStart =
   process.platform !== 'win32' || fs.existsSync(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'msvcp140_1.dll'));
-
-dotenv.config({ path: path.resolve(__dirname, '.env'), quiet: true });
 
 // Turn off the page text snapshot Playwright adds to failure reports
 // (error-context.md): it includes the values typed into fields, the password among them.

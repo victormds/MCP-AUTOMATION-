@@ -1,0 +1,20 @@
+{
+  "suites": [
+    {
+      "id": "critical-business-flows",
+      "name": "Critical Business Flows",
+      "description": "What brings or keeps money: login, bill, payments, recharges and buying Internet",
+      "modules": [
+        "login",
+        "billing",
+        "payments",
+        "recharges",
+        "buy-internet"
+      ],
+      "tags": [],
+      "cases": [],
+      "createdAt": "2026-12-09T12:00:00.000Z",
+      "updatedAt": "2026-12-09T12:00:00.000Z"
+    }
+  ]
+}

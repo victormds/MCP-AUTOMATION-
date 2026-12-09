@@ -25,7 +25,7 @@ CLARO_PHONE=8091234567   # line that receives the device-validation SMS
 PAGE_LOAD_TIMEOUT=45000  # optional: longest wait for a page to load, in ms (default 45000)
 ```
 
-`.env` is listed in `.gitignore`. Never commit it, and never put credentials in the source code.
+`.env` is listed in `.gitignore`. Never commit it, and never put credentials in the source code. For another environment, add `.env.<name>` (e.g. `.env.qa`, also ignored) and run with `QA_ENV=<name>`, or pick it in the QA board.
 
 ## First login: device validation (SMS)
 
@@ -126,23 +126,35 @@ Nothing is confirmed, paid, bought, deleted or added. `guardSends()` (in `fixtur
 - Where the real password is typed (setup, `login-real.spec.ts`, `logout.spec.ts`, `sso-real.spec.ts`) there is no trace and no video, since traces record typed values.
 - `npm run check:secrets` reads every report (`playwright-report/`, `test-results/`, `reports/`), including traces and the data inside the HTML report, and fails if the password appears in any form (as typed, URL-encoded, JSON-escaped, base64). It prints only where, never the value. Run it before sharing a report.
 
-### QA execution board
+### QA board: test management
 
 ```bash
 npm run board        # then open http://127.0.0.1:4321
 ```
 
-A local dashboard (`qa-board/`, Node only, no extra dependency) to run the test groups and follow the results:
+A local control center (`qa-board/`, Node only, no extra dependency) to organise, run and follow every automated case without the terminal. Five tabs:
 
-- **Run buttons** for Smoke, Critical, Post Producción and Full Regression (one run at a time), with live progress, the test running now, failures so far and the log; a Stop button.
-- **KPIs** of the run shown: pass rate of executed cases, cases, passed, known defects, unexpected failures, blocked / not applicable, duration.
-- **Alerts:** unexpected failures, and known defects that no longer reproduce (the app may be fixed).
-- **Last run of each group**, results by result type and by section, **trend over time** (pass rate and failures per run, per group).
-- **Known defects** with severity and whether they reproduced in the run; **cases table** with search and filters by result, tag and section.
-- **Execution history:** every run (from the board or the terminal) is archived in `reports/runs/<date>-<group>/` with its full Playwright HTML report and its data; the last 20 are kept (`QA_KEEP_RUNS`). Each row shows the result and whether the password check of that report passed. **View** loads that run in the board; **Report ↗** opens its Playwright report.
-- **Report inside the board:** "Show report here" embeds the Playwright report of the run shown; the **View** link of a case opens that case in it (steps, screenshot, and for failures trace, video, console and network errors).
+- **Test catalog:** every case grouped by functional module (Login, Main menu, Usage & balances, Billing, Payments, Recharges, Fault reports, Roaming, Side menu, Security, Mobile view, Quality...). The list comes from Playwright itself (`playwright test --list`), so **a new case shows up on its own**; the module is chosen from the file and describe by the rules in `qa-board/lib/modules.mjs` (a file no rule knows gets its own "Other" module). Each module opens to show its cases with tags, project, last result, history dots, average time, the **screenshot** of its last run (camera button) and its report. Search and filters (last result, unstable, never run, tag, project). Run **one case** (▶), **a whole module**, or **tick cases and modules** and run the selection (`--test-list` with exactly those cases); a selection can be **saved as a suite**.
+- **Execution:** the run live: progress bar, executed / to go, Passed, Failed, Known defect, Running, Pending and Skipped counters (click one to filter), elapsed time and time left, each case with its status and first error line, the Playwright log, **Stop**. At the end: **Open report**, **View results**, **PDF**, **Excel**, **Run again** and **Rerun failed**, and for each case the **screenshot** of its end screen and a **Steps & trace ↗** link (steps, and for failures trace, video, console and network errors). A run started from the terminal shows up here too (read only).
+- **Suites:** the built-in ones follow the tags (Smoke, Critical, Post Producción, Full Regression); your own suites (create, edit, duplicate, delete) hold whole modules (new cases of the module join on their own), tags and single cases, and are kept in `qa-board/suites.json` (only module ids, tags and case keys: no code). "Critical Business Flows" comes as an example.
+- **Results:** the dashboard of any archived run: KPIs, alerts (unexpected failures, known defects that no longer reproduce), last run of each suite, results by type and by module, trend over time, comparison of two runs, least stable and slowest cases, known defects, and the cases as a **table** (with a screenshot per case) or a **screenshot gallery**, with filters and the Playwright report embedded.
 
-It reads the files the summary reporter writes in `reports/` (`summary.json`, `latest-<group>.json`, `history.json`, `progress.json`, `runs/`), so runs started from the terminal (`npm run test:smoke`...) show up too. At the end of each run the reporter copies the HTML report into the run's folder and runs `check:secrets` on it. It only listens on 127.0.0.1 and only starts the four groups it knows: no command is built from what the browser sends. `reports/` holds account data and stays out of git.
+**Screenshots:** every case already attaches the screen it ended on (`fixtures/evidence.ts`, login fields covered); the board reads them from each run's archived HTML report (`qa-board/lib/screenshots.mjs`), so older runs have them too. A click opens the viewer: big image, previous / next case (← →), the other screenshots of the case (e.g. the screen at the failure and the one of the retry) and its steps, trace and video.
+- **History:** every archived run with its name, environment, result, pass rate, duration and password check of its report; **View**, **Report ↗**, **PDF**, **Excel**, **Rerun failed** and **Run again**.
+
+**Export to PDF and Excel:** every run (Results, History, and Execution when a run ends) downloads as
+- **PDF** (`qa-report-<run>.pdf`, A4 landscape): run data, KPIs, results bar, results by module, unexpected failures with their evidence link, known defects, every case with its result, time, notes and error, and the **screenshots** (two per row, with the case, module and result);
+- **Excel** (`qa-report-<run>.xlsx`): sheets *Summary* (run data, totals by result and by module), *Cases* (with filters, coloured results, an **Open ↗** link to each case's evidence and an **Image ↗** link to its screenshot), *Defects* and *Screenshots* (the image of each case, embedded).
+
+In Results, the selector next to the buttons chooses the screenshots: every case (default), only the cases that did not pass, or none (`?shots=all|issues|none`).
+
+Both are built on this machine with what the project already has (`exceljs`, and Playwright's Chromium to print the PDF), and phone numbers in the text are masked to their last 4 digits. The screenshots show the app as the test account sees it (its name and line numbers): only the login fields are covered, so choose "Without screenshots" before sending a file outside the team. The evidence links need the board running.
+
+**Environment:** the selector at the top lists the `.env` files of the project: `.env` is Production; add `.env.<name>` (for example `.env.qa`, same keys, optional `QA_ENV_LABEL=QA`) and it appears. A run in another environment gets `QA_ENV=<name>`, which loads only that file and keeps its own saved session (`playwright/.auth/user-<name>.json`). From the terminal: `QA_ENV=qa npm run test:smoke`. The board never shows the credentials, only the hosts.
+
+Every run (from the board or the terminal) is archived in `reports/runs/<date>-<label>/` with its full HTML report, its data and, for selections, the list of cases it ran (to run it again); the last 20 are kept (`QA_KEEP_RUNS`). The summary reporter writes the live status of each case in `reports/progress.json` and runs `check:secrets` on each archived report.
+
+Safety: it only listens on 127.0.0.1 and answers only its own host; requests that change something must be JSON from the board's own page. No command is built from what the browser sends: a run is a list of cases taken from the catalog, or one of the known tags, in one of the `.env` environments. One run at a time (every case uses the same test account). `reports/` holds account data and stays out of git.
 
 ### Test groups (tags)
 
@@ -255,8 +267,12 @@ utils/format.ts                           Number, unit, money and date formats
 utils/services.ts                         Service model built from the API
 utils/results.ts                          "Not applicable" / "Blocked" / defect annotations, expected failures
 utils/defects.ts                          Known defects (D-01...) and whether each reproduces every time
-utils/env.ts                              BASE_URL / APP_URL / PAGE_LOAD_TIMEOUT from .env
-reporters/summary-reporter.ts             Writes reports/summary.md after each run
+utils/env.ts                              BASE_URL / APP_URL / PAGE_LOAD_TIMEOUT from .env (or .env.<QA_ENV>)
+reporters/summary-reporter.ts             Writes reports/summary.md after each run and the live progress
+qa-board/server.mjs                       QA board: API, runs, evidence (npm run board)
+qa-board/lib/                             Catalog (playwright --list), modules, suites, environments, screenshots, PDF/Excel export
+qa-board/public/                          QA board page (plain ES modules)
+qa-board/suites.json                      Custom suites (modules, tags, case keys)
 pages/portal.page.ts                      SSO portal that sometimes appears after login ("Mi Claro" link)
 pages/account.page.ts, payments.page.ts, recharge.page.ts, history.page.ts, services.page.ts, screen.ts
                                           Page objects of the other app screens

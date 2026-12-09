@@ -31,6 +31,9 @@ const OUTCOMES = [
 ] as const;
 type Outcome = (typeof OUTCOMES)[number];
 
+/** State of a case while the run goes on (progress.json). */
+type LiveStatus = 'pending' | 'running' | 'retrying' | 'passed' | 'known' | 'failed' | 'skipped';
+
 interface Row {
   /** Playwright's test id: opens the case in the HTML report (#?testId=...). */
   testId: string;
@@ -63,6 +66,7 @@ export default class SummaryReporter implements Reporter {
   private label = 'all';
   private startedAt = new Date();
   private readonly last = new Map<string, { test: TestCase; result: TestResult }>();
+  private readonly live = new Map<string, { status: LiveStatus; startedAt?: number; durationMs?: number; retry?: number; error?: string }>();
 
   constructor(options: { outputFile?: string } = {}) {
     this.outputFile = options.outputFile ?? 'reports/summary.md';
@@ -73,28 +77,60 @@ export default class SummaryReporter implements Reporter {
     this.suite = suite;
     this.label = runLabel(config);
     this.startedAt = new Date();
+    for (const t of suite.allTests()) this.live.set(t.id, { status: 'pending' });
     this.progress({ running: true, current: 'Starting' });
   }
 
-  onTestBegin(test: TestCase): void {
+  onTestBegin(test: TestCase, result: TestResult): void {
+    this.live.set(test.id, { status: result.retry ? 'retrying' : 'running', startedAt: Date.now() });
     this.progress({ running: true, current: test.title });
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {
     this.last.set(test.id, { test, result }); // the last attempt wins (retries)
+    const willRetry = result.status !== 'passed' && result.status !== 'skipped' && test.expectedStatus !== result.status && result.retry < test.retries;
+    const status: LiveStatus = willRetry
+      ? 'retrying'
+      : result.status === 'skipped'
+        ? 'skipped'
+        : test.expectedStatus === result.status
+          ? test.expectedStatus === 'failed' ? 'known' : 'passed'
+          : 'failed';
+    // eslint-disable-next-line no-control-regex
+    const error = status === 'failed' ? (result.errors[0]?.message ?? '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').find((l) => l.trim())?.trim().slice(0, 300) : undefined;
+    this.live.set(test.id, { status, durationMs: Math.round(result.duration), retry: result.retry, error });
     this.progress({ running: true, current: test.title });
   }
 
-  /** Live progress for the QA board. */
+  /**
+   * Live progress for the QA board: totals and the state of every case
+   * (pending, running, retrying, passed, known, failed, skipped).
+   */
   private progress(state: { running: boolean; current: string; status?: string }): void {
     try {
-      const total = (this.suite?.allTests() ?? []).length;
+      const all = this.suite?.allTests() ?? [];
+      const total = all.length;
       const done = this.last.size;
-      const failed = [...this.last.values()].filter(({ test, result }) => test.expectedStatus !== result.status && result.status !== 'skipped' && result.retry >= test.retries).length;
+      const failed = [...this.live.values()].filter((t) => t.status === 'failed').length;
+      const tests = all.map((t) => {
+        const tp = t.titlePath();
+        return { testId: t.id, id: idOf(t.title), title: t.title, project: t.parent.project()?.name ?? '', file: path.basename(tp[2] ?? ''), ...this.live.get(t.id) };
+      });
       fs.mkdirSync(this.dir, { recursive: true });
       fs.writeFileSync(
         path.join(this.dir, 'progress.json'),
-        JSON.stringify({ ...state, label: this.label, total, done, failed, startedAt: this.startedAt.toISOString(), updatedAt: new Date().toISOString() }),
+        JSON.stringify({
+          ...state,
+          label: this.label,
+          name: process.env.QA_RUN_NAME || null,
+          env: process.env.QA_ENV || 'default',
+          total,
+          done,
+          failed,
+          startedAt: this.startedAt.toISOString(),
+          updatedAt: new Date().toISOString(),
+          tests,
+        }),
       );
     } catch {
       /* progress is best effort */
@@ -158,6 +194,10 @@ export default class SummaryReporter implements Reporter {
       hasReport: archive.hasReport,
       secrets: archive.secrets,
       label: this.label,
+      // Name, environment and kind of selection when the QA board started the run.
+      name: process.env.QA_RUN_NAME || null,
+      env: process.env.QA_ENV || 'default',
+      kind: process.env.QA_RUN_KIND || (process.env.QA_RUN_LABEL ? 'group' : 'cli'),
       status: result.status,
       startedAt: this.startedAt.toISOString(),
       durationMs: Math.round(result.duration),
@@ -177,6 +217,9 @@ export default class SummaryReporter implements Reporter {
     const data = { run, defects: defectList, cases: rows };
     fs.writeFileSync(path.join(this.dir, 'summary.json'), JSON.stringify(data, null, 1), 'utf8');
     if (archive.dir) fs.writeFileSync(path.join(archive.dir, 'summary.json'), JSON.stringify(data, null, 1), 'utf8');
+    // The exact list of cases the board asked for (--test-list), to run it again.
+    const list = process.env.QA_TEST_LIST;
+    if (archive.dir && list && fs.existsSync(list)) fs.copyFileSync(list, path.join(archive.dir, 'selection.txt'));
     fs.writeFileSync(path.join(this.dir, `latest-${this.label}.json`), JSON.stringify(data, null, 1), 'utf8');
     const historyFile = path.join(this.dir, 'history.json');
     let history: unknown[] = [];

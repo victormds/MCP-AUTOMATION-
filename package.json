@@ -20,7 +20,8 @@
     "test:debug": "playwright test --debug",
     "report": "playwright show-report",
     "typecheck": "tsc --noEmit",
-    "login:fresh": "node scripts/fresh-login.mjs"
+    "login:fresh": "node scripts/fresh-login.mjs",
+    "teams:test": "node scripts/notify-teams.mjs --test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

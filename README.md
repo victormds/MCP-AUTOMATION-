@@ -156,6 +156,8 @@ Both are built on this machine with what the project already has (`exceljs`, and
 
 **Lockout protection:** the SSO locks a user after 3 failed logins. If it answers "El usuario y/o la contraseña son incorrectos" to the credentials of an environment, the setup writes `playwright/.auth/rejected[-<id>].txt` and stops; while that mark exists the credentials are not typed again (not even by the automatic retry), the board shows "Password rejected" and refuses runs there. Correcting the password in the board deletes the mark.
 
+**Teams notice:** when a run ends with a success rate of **80 % or more**, a card "✅ Pruebas realizadas satisfactoriamente" is posted to a Microsoft Teams channel: environment, run, date, duration, success rate, failed cases (and how many by known defects), not applicable / blocked and the defects seen. Below the threshold nothing is sent. Success rate = cases passed (first try, on retry, or a known defect that no longer reproduces) ÷ cases executed (not applicable, blocked and skipped cases do not count); failures by known defects count as not passed. Setup: in the Teams channel, **Workflows → "Post to a channel when a webhook request is received"**, and put the URL it gives in the `.env` file of the environment as `TEAMS_WEBHOOK_URL` (never in git: whoever has it can post to the channel). Optional: `TEAMS_MIN_PASS_RATE` (default 80) and `TEAMS_MIN_CASES` (default 10, so a single case run from the board does not post). `npm run teams:test` posts a test card; `node scripts/notify-teams.mjs --dry-run` prints the card of the last run without sending it. A problem posting the notice is only logged; it never fails the run.
+
 Every run (from the board or the terminal) is archived in `reports/runs/<date>-<label>/` with its full HTML report, its data and, for selections, the list of cases it ran (to run it again); the last 20 are kept (`QA_KEEP_RUNS`). The summary reporter writes the live status of each case in `reports/progress.json` and runs `check:secrets` on each archived report.
 
 Safety: it only listens on 127.0.0.1 and answers only its own host; requests that change something must be JSON from the board's own page. No command is built from what the browser sends: a run is a list of cases taken from the catalog, or one of the known tags, in one of the `.env` environments. One run at a time (every case uses the same test account). `reports/` holds account data and stays out of git.
@@ -276,6 +278,7 @@ pages/register.page.ts                    Registration steps: document, email, p
 fixtures/register-mock.ts                 Simulated registration API, fictitious data, blocks the rest
 fixtures/evidence.ts                      Masked screenshots, console and network errors on failure
 scripts/check-secrets.mjs                 npm run check:secrets: the password appears in no report
+scripts/notify-teams.mjs                  Teams notice "Pruebas realizadas satisfactoriamente" at >= 80 % success
 scripts/flaky-check.mjs                   npm run test:flaky: a group 10 times in a row, lists flaky cases
 scripts/check-stability.mjs               npm run check:stability: no fixed pauses or positional locators
 scripts/build-matrix.mjs                  npm run matrix: traceability matrix in Excel (reports/)

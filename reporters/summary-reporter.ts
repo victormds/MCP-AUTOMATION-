@@ -231,6 +231,19 @@ export default class SummaryReporter implements Reporter {
     history.push(run);
     fs.writeFileSync(historyFile, JSON.stringify(history.slice(-200)), 'utf8');
     console.log(`\nSummary: ${this.outputFile}`);
+    this.notifyTeams();
+  }
+
+  /**
+   * Teams notice "Pruebas realizadas satisfactoriamente" when the success rate
+   * reaches TEAMS_MIN_PASS_RATE (scripts/notify-teams.mjs). Only when
+   * TEAMS_WEBHOOK_URL is set in the .env file of the environment.
+   */
+  private notifyTeams(): void {
+    if (!process.env.TEAMS_WEBHOOK_URL?.trim()) return;
+    const r = spawnSync(process.execPath, [path.resolve('scripts', 'notify-teams.mjs'), path.join(this.dir, 'summary.json')], { encoding: 'utf8', timeout: 30_000 });
+    const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim();
+    if (out) console.log(out);
   }
 
   /**

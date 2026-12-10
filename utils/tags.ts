@@ -73,7 +73,7 @@ const POSTPROD = ids(
 );
 
 /** Id at the start of a test title: "TC-001 - ..." -> "TC-001". */
-const idOf = (title: string) => /^((?:TC|LOGIN)-\d+)/.exec(title)?.[1] ?? '';
+const idOf = (title: string) => /^((?:TC|LOGIN|REG)-\d+)/.exec(title)?.[1] ?? '';
 
 /** Tags of a case, from its title. Use as the details of test(): test(title, tagsFor(title), body). */
 export function tagsFor(title: string): { tag: string[] } {

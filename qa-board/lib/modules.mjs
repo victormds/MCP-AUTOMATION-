@@ -13,6 +13,7 @@
 
 export const MODULES = [
   { id: 'login', name: 'Login & authentication', icon: 'lock', description: 'Login page, SSO security and negative cases, real-account login and logout' },
+  { id: 'registration', name: 'Registration', icon: 'user-plus', description: 'New account from "Regístrate": document, email, profile, service validation (registration API simulated, fictitious data)' },
   { id: 'main-menu', name: 'Main menu', icon: 'home', description: 'Home page after login: services, plan details, navigation and stability' },
   { id: 'balances', name: 'Usage & balances', icon: 'activity', description: 'Internet, minutes, SMS and Cambiazo usage cards' },
   { id: 'billing', name: 'Billing & Consultas', icon: 'receipt', description: 'Bill card, invoices, payment history and outgoing calls' },
@@ -32,6 +33,7 @@ export const MODULES = [
 ];
 
 const RULES = [
+  { module: 'registration', file: /^register\.spec\.ts$/ },
   { module: 'login', file: /^(login|login-real|sso|sso-real|logout)\.spec\.ts$/ },
   { module: 'browsers', file: /^cross-browser\// },
   { module: 'simulated', file: /^mocked\/(11|23)-/ },

@@ -23,7 +23,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createCatalog } from './lib/catalog.mjs';
 import { createSuites, resolveSuite, BUILT_IN } from './lib/suites.mjs';
-import { listEnvironments } from './lib/environments.mjs';
+import { listEnvironments, saveEnvironment, deleteEnvironment, EnvError } from './lib/environments.mjs';
 import { toExcel, toPdf } from './lib/export.mjs';
 import { screenshotsOf, finalShot } from './lib/screenshots.mjs';
 
@@ -209,7 +209,8 @@ function startRun(p, envId) {
   const envs = listEnvironments(ROOT);
   const env = envs.find((e) => e.id === (envId || 'default'));
   if (!env) throw new BadRequest('Unknown environment.');
-  if (!env.hasCredentials) throw new BadRequest(`${env.file} has no CLARO_USERNAME / CLARO_PASSWORD.`);
+  if (!env.hasCredentials) throw new BadRequest(`${env.label} has no user / password. Add them in Environments.`);
+  if (env.rejected) throw new BadRequest(`The SSO rejected the user / password of ${env.label}. Correct them in Environments before running (3 failed logins lock the user).`);
 
   const args = [CLI, 'test'];
   const extraEnv = {};
@@ -413,6 +414,19 @@ const server = http.createServer(async (req, res) => {
       const request = body.kind ? body : { kind: 'group', group: body.group };
       return send(res, 202, startRun(await plan(request), String(body.env ?? 'default')));
     }
+    if (req.method === 'POST' && p === '/api/environments') {
+      if (current) throw new BadRequest('Wait for the run to end before changing environments.');
+      return send(res, 201, saveEnvironment(ROOT, await jsonBody(req), { isNew: true }));
+    }
+    const envApi = /^\/api\/environments\/([a-z0-9-]+)$/.exec(p);
+    if (envApi && (req.method === 'PUT' || req.method === 'DELETE')) {
+      if (current) throw new BadRequest('Wait for the run to end before changing environments.');
+      if (req.method === 'DELETE') {
+        deleteEnvironment(ROOT, envApi[1]);
+        return send(res, 200, { deleted: envApi[1] });
+      }
+      return send(res, 200, saveEnvironment(ROOT, { ...(await jsonBody(req)), id: envApi[1] }, { isNew: false }));
+    }
     if (req.method === 'POST' && p === '/api/stop') return send(res, 202, stopRun());
     if (req.method === 'POST' && p === '/api/suites') return send(res, 201, suites.create(await jsonBody(req), await catalog.get()));
     const suiteApi = /^\/api\/suites\/([a-z0-9-]+)$/.exec(p);
@@ -423,7 +437,7 @@ const server = http.createServer(async (req, res) => {
     }
     send(res, 404, { error: 'not found' });
   } catch (e) {
-    const known = e instanceof BadRequest || /^(The suite|Choose at least|Built-in|Suite not found)/.test(String(e?.message));
+    const known = e instanceof BadRequest || e instanceof EnvError || /^(The suite|Choose at least|Built-in|Suite not found)/.test(String(e?.message));
     send(res, known ? 400 : 500, { error: String(e?.message ?? e) });
   }
 });

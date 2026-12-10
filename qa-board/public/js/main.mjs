@@ -1,6 +1,6 @@
 // Entry point of the board: tabs, header, data loading and the live poll.
 
-import { $, esc, api, store, on, emit, launch, toast, ago, dur, envLabel, measureParallel } from './core.mjs';
+import { $, esc, api, store, on, emit, launch, toast, ago, dur, measureParallel } from './core.mjs';
 import { initCatalog } from './catalog.mjs';
 import { paintIcons } from './icons.mjs';
 import { initViewer } from './viewer.mjs';
@@ -8,6 +8,7 @@ import { initMonitor } from './monitor.mjs';
 import { initSuites, loadSuites } from './suites.mjs';
 import { initResults, loadResults } from './results.mjs';
 import { initHistory } from './history.mjs';
+import { initEnvironments, loadEnvs } from './environments.mjs';
 
 paintIcons();
 
@@ -53,22 +54,6 @@ async function loadHistory() {
   measureParallel();
   emit('history');
 }
-
-async function loadEnvs() {
-  store.envs = await api('/api/environments');
-  if (!store.envs.some((e) => e.id === store.env)) store.env = 'default';
-  $('env').innerHTML = store.envs
-    .map((e) => `<option value="${esc(e.id)}" ${e.hasCredentials ? "" : "disabled"}>${esc(e.label)} · ${esc(e.app || "no URL")}${e.hasCredentials ? '' : ' (no credentials)'}</option>`)
-    .join('');
-  $('env').value = store.env;
-  $('env').disabled = store.envs.length < 2;
-  $('env').title = store.envs.length < 2 ? 'Add a .env.<name> file (e.g. .env.qa) to run in another environment' : '';
-}
-$('env').onchange = () => {
-  store.env = $('env').value;
-  localStorage.setItem('qa-board-env', store.env);
-  toast(`Runs will use ${envLabel(store.env)}`);
-};
 
 // ---------------------------------------------------------------- header
 $('quick').addEventListener('click', (e) => {
@@ -149,6 +134,7 @@ initMonitor();
 initSuites();
 initResults();
 initHistory();
+initEnvironments();
 showTab();
 await loadEnvs().catch(() => {});
 await loadCatalog();

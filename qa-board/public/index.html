@@ -4,19 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QA Test Management – Mi Claro</title>
+  <link rel="icon" type="image/png" href="/assets/brand/claro-logo.png">
   <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body>
   <header class="top">
     <div class="brand">
+      <span class="brand-logo"><img src="/assets/brand/claro-logo.png" alt="Claro"></span>
+      <div>
       <h1>QA Test Management</h1>
       <p class="sub">Mi Claro Web · organise, run and monitor the automated cases</p>
+      </div>
     </div>
     <div class="top-actions">
-      <label class="env-pick" title="Environment the runs use (.env files of the project)">
-        <span>Environment</span>
-        <select id="env" aria-label="Environment"></select>
-      </label>
+      <div class="env-pick">
+        <label for="env">Environment</label>
+        <span class="env-row">
+          <select id="env" aria-label="Environment"></select>
+          <button type="button" class="btn env-manage" id="env-manage" title="Add, edit or delete environments and their user / password"><i data-icon="server" data-size="14"></i> Environments</button>
+        </span>
+      </div>
       <div class="quick" id="quick">
         <button class="btn" data-quick="smoke" title="@smoke · about 2 minutes"><i data-icon="play" data-size="12"></i> Smoke</button>
         <button class="btn" data-quick="critical" title="@critical"><i data-icon="play" data-size="12"></i> Critical</button>
@@ -265,6 +272,41 @@
     </form>
   </dialog>
 
+  <!-- ===================================================== environments -->
+  <dialog id="env-dialog" class="editor env-dialog" aria-labelledby="envd-title">
+    <header class="row-head">
+      <h2 id="envd-title">Environments</h2>
+      <button type="button" class="btn ghost" id="envd-close" aria-label="Close"><i data-icon="close"></i></button>
+    </header>
+    <p class="muted envd-note">Each environment is a <code>.env</code> file of the project (ignored by git) with the addresses and the <b>test user</b> the runs log in with. The password is saved in that file and is never shown again. The SSO locks the user after 3 failed logins: if a password is rejected once, the board does not try it again until you correct it.</p>
+    <div id="envd-list"></div>
+    <button type="button" class="btn primary" id="envd-add"><i data-icon="plus" data-size="14"></i> Add environment</button>
+
+    <form id="envd-form" class="envd-form" hidden autocomplete="off">
+      <h3 id="envd-form-title">New environment</h3>
+      <div class="envd-grid">
+        <label class="field" id="envd-id-row">Id <span class="muted">— file .env.&lt;id&gt;: lowercase, digits, dashes</span>
+          <input id="envd-id" maxlength="30" pattern="[a-z0-9][a-z0-9\-]*" placeholder="qa, staging, uat…" required></label>
+        <label class="field">Name <input id="envd-label" maxlength="60" placeholder="e.g. QA, Staging" required></label>
+        <label class="field">Mi Claro address <input id="envd-app" type="url" maxlength="200" placeholder="https://miclaro.claro.com.do" required></label>
+        <label class="field">Login (SSO) address <input id="envd-sso" type="url" maxlength="200" placeholder="https://usuario.claro.com.do" required></label>
+        <label class="field">User <input id="envd-user" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Test user" required></label>
+        <label class="field">Password
+          <span class="envd-pass"><input id="envd-pass" type="password" maxlength="128" autocomplete="new-password" spellcheck="false">
+          <button type="button" class="btn ghost" id="envd-show" aria-pressed="false" title="Show / hide" aria-label="Show or hide the password"><i data-icon="eye" data-size="14"></i></button></span></label>
+        <label class="field" title="Where Mi Claro sends the SMS code when it asks to validate the device">Phone for device validation <span class="muted">(optional)</span>
+          <input id="envd-phone" inputmode="numeric" maxlength="14" placeholder="8095551234"></label>
+      </div>
+      <footer class="row-head">
+        <span class="muted">Saving a new user or password discards the saved session of this environment.</span>
+        <span>
+          <button type="button" class="btn" id="envd-cancel">Cancel</button>
+          <button class="btn primary" id="envd-save">Save environment</button>
+        </span>
+      </footer>
+    </form>
+  </dialog>
+
   <!-- ===================================================== screenshot viewer -->
   <dialog id="viewer" class="viewer" aria-label="Screenshot">
     <header class="v-head">
@@ -286,7 +328,7 @@
   </dialog>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
-  <footer class="muted page-foot">Local board · runs only on this machine · one run at a time (every case uses the same test account)</footer>
+  <footer class="muted page-foot"><img src="/assets/brand/claro-logo.png" alt="">Local board · runs only on this machine · one run at a time (every case uses the same test account)</footer>
   <script type="module" src="/assets/js/main.mjs"></script>
 </body>
 </html>

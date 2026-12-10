@@ -1,16 +1,19 @@
 import fs from 'fs';
+import path from 'path';
 import { test as setup, expect } from '@playwright/test';
 import { LoginPage } from '../pages/login.page';
 import { HomePage } from '../pages/home.page';
 import { DeviceValidationPage } from '../pages/device-validation.page';
 import { PortalPage } from '../pages/portal.page';
-import { authFile } from '../utils/auth';
+import { authFile, rejectedFile } from '../utils/auth';
 import { ALL_TAGS } from '../utils/tags';
 import { askSmsCode } from '../utils/sms-code-prompt';
 
 const username = process.env.CLARO_USERNAME ?? '';
 const password = process.env.CLARO_PASSWORD ?? '';
 const phone = process.env.CLARO_PHONE ?? '';
+/** What the SSO shows for a wrong user or password (same text as LOGIN-006). */
+const WRONG_CREDENTIALS = 'El usuario y/o la contraseña son incorrectos';
 
 // How long the SMS code window waits for a person, and how many codes are tried.
 const SMS_CODE_WAIT_MS = 5 * 60_000;
@@ -40,6 +43,12 @@ setup('Log in and save the authenticated session', ALL_TAGS, async ({ page }) =>
     }
   }
 
+  // These credentials were already rejected: typing them again only brings
+  // the user closer to being locked (3 failed logins).
+  if (fs.existsSync(rejectedFile)) {
+    throw new Error('The SSO already rejected this user / password. Correct them in the QA board (Environments) or in the .env file, then delete ' + rejectedFile + '. Not trying again: 3 failed logins lock the user.');
+  }
+
   const loginPage = new LoginPage(page);
   await loginPage.goto();
   await loginPage.login(username, password);
@@ -47,8 +56,19 @@ setup('Log in and save the authenticated session', ALL_TAGS, async ({ page }) =>
   // After login the SSO opens Mi Claro (home page or, on an untrusted browser,
   // the device validation page), or stays on its portal page, where "Mi Claro"
   // has to be chosen (this happens when the browser had expired-session cookies).
+  // Wrong credentials leave it on the login page with an error.
   const isMiClaro = (href: string) => HomePage.url.test(href) || DeviceValidationPage.url.test(href);
-  await page.waitForURL((url) => isMiClaro(url.href) || PortalPage.url.test(url.href), { timeout: 30_000 });
+  const wrongCredentials = page.getByText(WRONG_CREDENTIALS);
+  const outcome = await Promise.race([
+    page.waitForURL((url) => isMiClaro(url.href) || PortalPage.url.test(url.href), { timeout: 30_000 }).then(() => 'in' as const, () => 'timeout' as const),
+    wrongCredentials.waitFor({ timeout: 30_000 }).then(() => 'rejected' as const, () => 'timeout' as const),
+  ]);
+  expect(outcome, 'the login opened Mi Claro within 30 s').not.toBe('timeout');
+  if (outcome === 'rejected') {
+    fs.mkdirSync(path.dirname(rejectedFile), { recursive: true });
+    fs.writeFileSync(rejectedFile, `Rejected on ${new Date().toISOString()} for user ${username}. Delete this file after correcting the password.\n`);
+    throw new Error('The SSO rejected the user / password ("El usuario y/o la contraseña son incorrectos"). Correct them in the QA board (Environments). No further attempt will be made with them.');
+  }
 
   let app = page;
   if (PortalPage.url.test(page.url())) {

@@ -59,13 +59,13 @@ export default defineConfig({
     // made-up user; the cases with the real account turn trace and video off.
     {
       name: 'login',
-      testMatch: /(login|sso)(-real)?\.spec\.ts/,
+      testMatch: /(login|sso|register)(-real)?\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } },
     },
     // Tests that start already logged in, reusing the session saved by setup.
     {
       name: 'authenticated',
-      testIgnore: [/(login|sso)(-real)?\.spec\.ts/, /auth\.setup\.ts/, /[\\/]mocked[\\/]/, /[\\/]cross-browser[\\/]/],
+      testIgnore: [/(login|sso|register)(-real)?\.spec\.ts/, /auth\.setup\.ts/, /[\\/]mocked[\\/]/, /[\\/]cross-browser[\\/]/],
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],

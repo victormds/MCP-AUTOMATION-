@@ -44,7 +44,7 @@ function listTests(root, cli) {
   });
 }
 
-const idOf = (title) => /^((?:TC|LOGIN)-\d+)/.exec(title)?.[1] ?? '';
+const idOf = (title) => /^((?:TC|LOGIN|REG)-\d+)/.exec(title)?.[1] ?? '';
 
 /** Builds the catalog from the JSON list. */
 function build(report) {

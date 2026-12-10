@@ -37,7 +37,7 @@ export const COLORS = {
   'Passed on retry': 'var(--retry)',
   'Failed by known defect': 'var(--known)',
   Failed: 'var(--fail)',
-  'Defect no longer reproduces': 'var(--accent)',
+  'Defect no longer reproduces': 'var(--info)',
   Blocked: 'var(--blocked)',
   'Not applicable': 'var(--na)',
   Skipped: 'var(--na)',
@@ -48,7 +48,7 @@ export const BAD = new Set(['Failed', 'Passed on retry']);
 
 /** Live statuses of progress.json. */
 export const LIVE = {
-  running: { label: 'Running', color: 'var(--accent)' },
+  running: { label: 'Running', color: 'var(--info)' },
   retrying: { label: 'Retrying', color: 'var(--retry)' },
   passed: { label: 'Passed', color: 'var(--pass)' },
   known: { label: 'Known defect', color: 'var(--known)' },

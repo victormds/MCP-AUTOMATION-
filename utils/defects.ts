@@ -111,6 +111,10 @@ export const DEFECTS = {
     summary: 'Card registration recognises American Express but limits the security code to 3 digits; Amex cards have a 4-digit code.',
     reproducible: true,
   },
+  'D-25': {
+    summary: 'The registration success message says "contarseña" instead of "contraseña".',
+    reproducible: true,
+  },
 } satisfies Record<string, KnownDefect>;
 
 export type DefectId = keyof typeof DEFECTS;
@@ -140,4 +144,5 @@ export const SEVERITY: Record<DefectId, 'high' | 'medium' | 'low'> = {
   'D-22': 'medium',
   'D-23': 'medium',
   'D-24': 'medium',
+  'D-25': 'low',
 };

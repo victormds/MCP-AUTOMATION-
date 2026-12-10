@@ -187,7 +187,7 @@ function renderDefects(defects) {
   const rows = defects
     .map((d) => {
       const status = d.fixed
-        ? '<span class="pill" style="background:var(--accent)">No longer reproduces</span>'
+        ? '<span class="pill" style="background:var(--info)">No longer reproduces</span>'
         : d.cases.length
           ? '<span class="pill" style="background:var(--known)">Reproduces</span>'
           : '<span class="muted nowrap">Not in this run</span>';
@@ -285,13 +285,13 @@ function renderTrend() {
     .join('');
   const pts = runs.map((r, i) => `${x(i)},${y(passRate(r.counts))}`).join(' ');
   const marks = runs
-    .map((r, i) => `<circle cx="${x(i)}" cy="${y(passRate(r.counts))}" r="4" fill="${r.counts.Failed ? 'var(--fail)' : 'var(--accent)'}"><title>${esc(when(r.startedAt))} — ${passRate(r.counts)}% pass, ${r.counts.Failed ?? 0} failed, ${r.counts['Failed by known defect'] ?? 0} known defects</title></circle>`)
+    .map((r, i) => `<circle cx="${x(i)}" cy="${y(passRate(r.counts))}" r="4" fill="${r.counts.Failed ? 'var(--fail)' : 'var(--info)'}"><title>${esc(when(r.startedAt))} — ${passRate(r.counts)}% pass, ${r.counts.Failed ?? 0} failed, ${r.counts['Failed by known defect'] ?? 0} known defects</title></circle>`)
     .join('');
   const ticks = runs
     .map((r, i) => (runs.length <= 8 || i % Math.ceil(runs.length / 8) === 0 ? `<text x="${x(i)}" y="${H - 12}" text-anchor="middle">${new Date(r.startedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</text>` : ''))
     .join('');
-  $('trend').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Pass rate over time">${grid}${bars}<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/>${marks}${ticks}</svg>
-    <div class="legend"><span><i style="background:var(--accent)"></i>Pass rate of executed cases</span><span><i style="background:var(--fail);opacity:.5"></i>Unexpected failures</span></div>`;
+  $('trend').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Pass rate over time">${grid}${bars}<polyline points="${pts}" fill="none" stroke="var(--info)" stroke-width="2"/>${marks}${ticks}</svg>
+    <div class="legend"><span><i style="background:var(--info)"></i>Pass rate of executed cases</span><span><i style="background:var(--fail);opacity:.5"></i>Unexpected failures</span></div>`;
 }
 
 function renderStability() {
@@ -357,7 +357,7 @@ async function renderCompare() {
   const html =
     block('New failures', rows.newFail, 'var(--fail)', change) +
     block('Fixed', rows.fixed, 'var(--pass)', change) +
-    block('Known defects no longer reproduce', rows.defectFixed, 'var(--accent)', change) +
+    block('Known defects no longer reproduce', rows.defectFixed, 'var(--info)', change) +
     block('Other changes', rows.changed, 'var(--muted)', change) +
     block('Much slower', rows.slower, 'var(--known)', (o, n) => `${dur(o.durationMs)} → <strong>${dur(n.durationMs)}</strong>`);
   $('compare').innerHTML = `<p class="muted">${common} case(s) in both runs · pass rate ${passRate(A.run.counts)}% → ${passRate(B.run.counts)}%</p>${html || '<div class="empty">Same results in both runs.</div>'}`;

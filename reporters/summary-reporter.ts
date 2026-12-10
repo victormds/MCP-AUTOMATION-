@@ -57,7 +57,7 @@ function runLabel(config: FullConfig): string {
 }
 
 const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
-const idOf = (title: string) => /^((TC|LOGIN)-\d+)/.exec(title)?.[1] ?? '';
+const idOf = (title: string) => /^((TC|LOGIN|REG)-\d+)/.exec(title)?.[1] ?? '';
 
 export default class SummaryReporter implements Reporter {
   private readonly outputFile: string;
@@ -178,7 +178,7 @@ export default class SummaryReporter implements Reporter {
     lines.push('## Details', '', '| ID | Case | Tags | Result | Notes |', '|---|---|---|---|---|');
     for (const r of rows) {
       const notes = [...r.notes, ...(r.error ? [`Error: ${r.error}`] : [])];
-      const title = r.title.replace(/^(TC|LOGIN)-\d+ - /, '');
+      const title = r.title.replace(/^(TC|LOGIN|REG)-\d+ - /, '');
       lines.push(`| ${r.id} | ${cell(title)} | ${r.tags.filter((t) => t !== '@regression').join(' ')} | ${r.outcome} | ${cell(notes.join(' · '))} |`);
     }
 

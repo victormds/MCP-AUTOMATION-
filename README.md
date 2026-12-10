@@ -134,7 +134,7 @@ npm run board        # then open http://127.0.0.1:4321
 
 A local control center (`qa-board/`, Node only, no extra dependency) to organise, run and follow every automated case without the terminal. Five tabs:
 
-- **Test catalog:** every case grouped by functional module (Login, Main menu, Usage & balances, Billing, Payments, Recharges, Fault reports, Roaming, Side menu, Security, Mobile view, Quality...). The list comes from Playwright itself (`playwright test --list`), so **a new case shows up on its own**; the module is chosen from the file and describe by the rules in `qa-board/lib/modules.mjs` (a file no rule knows gets its own "Other" module). Each module opens to show its cases with tags, project, last result, history dots, average time, the **screenshot** of its last run (camera button) and its report. Search and filters (last result, unstable, never run, tag, project). Run **one case** (▶), **a whole module**, or **tick cases and modules** and run the selection (`--test-list` with exactly those cases); a selection can be **saved as a suite**.
+- **Test catalog:** every case grouped by functional module (Login, Registration, Main menu, Usage & balances, Billing, Payments, Recharges, Fault reports, Roaming, Side menu, Security, Mobile view, Quality...). The list comes from Playwright itself (`playwright test --list`), so **a new case shows up on its own**; the module is chosen from the file and describe by the rules in `qa-board/lib/modules.mjs` (a file no rule knows gets its own "Other" module). Each module opens to show its cases with tags, project, last result, history dots, average time, the **screenshot** of its last run (camera button) and its report. Search and filters (last result, unstable, never run, tag, project). Run **one case** (▶), **a whole module**, or **tick cases and modules** and run the selection (`--test-list` with exactly those cases); a selection can be **saved as a suite**.
 - **Execution:** the run live: progress bar, executed / to go, Passed, Failed, Known defect, Running, Pending and Skipped counters (click one to filter), elapsed time and time left, each case with its status and first error line, the Playwright log, **Stop**. At the end: **Open report**, **View results**, **PDF**, **Excel**, **Run again** and **Rerun failed**, and for each case the **screenshot** of its end screen and a **Steps & trace ↗** link (steps, and for failures trace, video, console and network errors). A run started from the terminal shows up here too (read only).
 - **Suites:** the built-in ones follow the tags (Smoke, Critical, Post Producción, Full Regression); your own suites (create, edit, duplicate, delete) hold whole modules (new cases of the module join on their own), tags and single cases, and are kept in `qa-board/suites.json` (only module ids, tags and case keys: no code). "Critical Business Flows" comes as an example.
 - **Results:** the dashboard of any archived run: KPIs, alerts (unexpected failures, known defects that no longer reproduce), last run of each suite, results by type and by module, trend over time, comparison of two runs, least stable and slowest cases, known defects, and the cases as a **table** (with a screenshot per case) or a **screenshot gallery**, with filters and the Playwright report embedded.
@@ -150,7 +150,11 @@ In Results, the selector next to the buttons chooses the screenshots: every case
 
 Both are built on this machine with what the project already has (`exceljs`, and Playwright's Chromium to print the PDF), and phone numbers in the text are masked to their last 4 digits. The screenshots show the app as the test account sees it (its name and line numbers): only the login fields are covered, so choose "Without screenshots" before sending a file outside the team. The evidence links need the board running.
 
-**Environment:** the selector at the top lists the `.env` files of the project: `.env` is Production; add `.env.<name>` (for example `.env.qa`, same keys, optional `QA_ENV_LABEL=QA`) and it appears. A run in another environment gets `QA_ENV=<name>`, which loads only that file and keeps its own saved session (`playwright/.auth/user-<name>.json`). From the terminal: `QA_ENV=qa npm run test:smoke`. The board never shows the credentials, only the hosts.
+**Look:** Claro colours (red and white) and the Claro logo (`qa-board/public/brand/claro-logo.png`) in the board, the PDF (header and footer of every page) and the Excel (Summary sheet, red headers). Result colours stay green / orange / red / purple so a result is never confused with the brand red.
+
+**Environments:** the selector at the top chooses where the runs go. The **Environments** button next to it opens a window to **add, edit and delete** them: name, Mi Claro address, login (SSO) address, the **user and password** the runs log in with, and the phone for device validation. Each one is a `.env` file of the project (`.env` is Production, the others `.env.<id>`, all ignored by git), so they can also be edited by hand. A run in another environment gets `QA_ENV=<id>`, which loads only that file and keeps its own saved session (`playwright/.auth/user-<id>.json`). From the terminal: `QA_ENV=qa npm run test:smoke`. The password is written to the file and **never sent back** to the page: the list only shows whether one is set. Saving a new user, password or address discards the saved session of that environment.
+
+**Lockout protection:** the SSO locks a user after 3 failed logins. If it answers "El usuario y/o la contraseña son incorrectos" to the credentials of an environment, the setup writes `playwright/.auth/rejected[-<id>].txt` and stops; while that mark exists the credentials are not typed again (not even by the automatic retry), the board shows "Password rejected" and refuses runs there. Correcting the password in the board deletes the mark.
 
 Every run (from the board or the terminal) is archived in `reports/runs/<date>-<label>/` with its full HTML report, its data and, for selections, the list of cases it ran (to run it again); the last 20 are kept (`QA_KEEP_RUNS`). The summary reporter writes the live status of each case in `reports/progress.json` and runs `check:secrets` on each archived report.
 
@@ -174,7 +178,7 @@ A case can be in several groups. The setup step carries every tag, so each group
 | Project         | Files                          | Session                                                          |
 |-----------------|--------------------------------|------------------------------------------------------------------|
 | `setup`         | `tests/auth.setup.ts`          | Logs in (and does device validation if needed), saves the session |
-| `login`         | `tests/login.spec.ts`          | None: starts on the login page                                   |
+| `login`         | `tests/login.spec.ts`, `sso.spec.ts`, `register.spec.ts` | None: starts on the login page                                   |
 | `authenticated` | `tests/dashboard/*.spec.ts`, `tests/logout.spec.ts` | Saved session; runs after `setup`            |
 | `mocked`        | `tests/mocked/*.spec.ts`       | Saved session; API responses partly mocked; runs after `setup` |
 | `firefox`, `webkit` | `tests/cross-browser/*.spec.ts` | Saved session; smoke test in Firefox and WebKit (Safari engine). Firefox on Windows needs the Microsoft Visual C++ Redistributable |
@@ -196,11 +200,29 @@ A case can be in several groups. The setup step carries every tag, so each group
 | LOGIN-009 | "Regístrate" opens registration                                          | No                |
 | LOGIN-010 to LOGIN-028 | SSO security and negative cases (`tests/sso.spec.ts`): security headers, HTTPS only, credentials in the POST body, no session on failure, user enumeration (D-16), blank / injection / script / very long usernames, Enter submits, unknown clientId, open redirect, session reuse after logout (D-17), recovery and registration field validation | Only LOGIN-021 and LOGIN-022 |
 
-**Account safety:** the SSO locks a user after 3 failed logins. Every negative case uses a made-up user; the real account is only used with its correct password. Recovery and registration forms are validated but never sent.
+**Account safety:** the SSO locks a user after 3 failed logins. Every negative case uses a made-up user; the real account is only used with its correct password. The recovery form is validated but never sent.
 
 If `CLARO_USERNAME` or `CLARO_PASSWORD` is empty, the tests that need them are **skipped**, not failed.
 
 LOGIN-005 logs in with a session of its own (keeping only the trusted-device id), so logging out does not end the session the other tests use.
+
+### Registration
+
+Its own module. New account from "Regístrate" on the login page (`tests/register.spec.ts`), step by step, with the registration API simulated.
+
+| ID      | Scenario | Needs credentials |
+|---------|----------|-------------------|
+| REG-001 | Full registration with a mobile line: document → email code → profile → SMS code → "Registro exitoso" (D-25) | No |
+| REG-002 | Several kinds of service: the "Servicios" step and validation by the last bill | No |
+| REG-003 | A document already registered offers to recover the access | No |
+| REG-004 | An invalid document is rejected | No |
+| REG-005 | A passport without Claro services is offered to buy one | No |
+| REG-006 | A wrong email code is rejected; the right one lets you go on | No |
+| REG-007 | Profile: the real username and password rules, password mismatch | No |
+| REG-008 | A wrong SMS code is rejected ("te quedan 2 intentos") and no account is created | No |
+| REG-009 | If the account cannot be created the user is told to start again | No |
+
+**Registration without registering:** `fixtures/register-mock.ts` answers every registration API in the browser and the data is fictitious (made-up cédula, `example.com` email, reserved 809-555-01xx number). The pages and the username/password rules are the real ones, but no account is created and no SMS or email is sent. reCAPTCHA is replaced by a stub, because nothing reaches the server. Any other request to the SSO services is blocked and fails the test.
 
 ### Main menu and app screens (TC-001 to TC-104, TC-115 to TC-156)
 
@@ -249,6 +271,9 @@ tests/auth.setup.ts                       Login + device validation, saves the s
 tests/login.spec.ts                       Login page tests (no session)
 tests/login-real.spec.ts                  LOGIN-003 with the real account (no trace, no video)
 tests/sso-real.spec.ts                    LOGIN-021, LOGIN-022 with the real account (no trace, no video)
+tests/register.spec.ts                    REG-001..009: registration step by step (simulated API)
+pages/register.page.ts                    Registration steps: document, email, profile, validation
+fixtures/register-mock.ts                 Simulated registration API, fictitious data, blocks the rest
 fixtures/evidence.ts                      Masked screenshots, console and network errors on failure
 scripts/check-secrets.mjs                 npm run check:secrets: the password appears in no report
 scripts/flaky-check.mjs                   npm run test:flaky: a group 10 times in a row, lists flaky cases

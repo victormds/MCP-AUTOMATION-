@@ -33,6 +33,7 @@ Encontrados por la suite automatizada (Playwright) contra producción, del 4 de 
 | D-22 | Media | La API de la cuenta responde sin `Cache-Control: no-store` | TC-196 |
 | D-23 | Media | El registro de tarjeta acepta un mes inválido (13) y una fecha vencida | TC-209, TC-210 |
 | D-24 | Media | El registro de tarjeta limita el CVV a 3 dígitos aunque reconoce American Express (4 dígitos) | TC-211 |
+| D-25 | Baja | Error ortográfico en el mensaje de registro exitoso: «contarseña» | REG-001 |
 
 D-13 se retiró: "Comprar Internet" deshabilitado en la vista móvil se debe a que la cuenta no tiene tarjeta de crédito.
 
@@ -210,6 +211,13 @@ Probado solo con **números de prueba de las redes de tarjetas** (`4111 1111 111
 - **Pasos:** Mis Tarjetas → «+ Agregar tarjeta» (pagos.claro.com.do) → número de prueba Visa, vencimiento `13/30` o `01/20`, CVV `123`, documento.
 - **Esperado:** el vencimiento se marca como inválido y «Agregar tarjeta» sigue deshabilitado.
 - **Obtenido:** «Agregar tarjeta» se habilita con el mes 13 y con una fecha de 2020. No se envió para ver qué haría el servidor.
+
+## D-25 – Error ortográfico en el mensaje de registro exitoso
+- **Severidad:** Baja.
+- **Pasos:** login → «Regístrate» → completar el registro (documento, correo, perfil y validación) hasta la pantalla final.
+- **Esperado:** «…puedes acceder con el usuario y contraseña que creaste.»
+- **Obtenido:** «Has completado satisfactoriamente tu registro, puedes acceder con el usuario y **contarseña** que creaste.»
+- **Nota:** se verificó con el backend de registro simulado en el navegador y datos ficticios, así que no se creó ninguna cuenta. El texto es el de la página real (`account/register/finish`).
 
 ## D-24 – El CVV de American Express solo admite 3 dígitos
 - **Severidad:** Media.

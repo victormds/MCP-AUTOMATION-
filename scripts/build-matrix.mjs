@@ -28,7 +28,7 @@ const OUT = path.join(ROOT, 'reports', 'traceability-matrix.xlsx');
 const BOARD = `http://127.0.0.1:${process.env.BOARD_PORT || 4321}`;
 
 const mask = (s) => String(s ?? '').replace(/\(\d{3}\) \d{3}-(\d{4})/g, '(•••) •••-$1');
-const idOf = (title) => /^((?:TC|LOGIN)-\d+)/.exec(title)?.[1] ?? '';
+const idOf = (title) => /^((?:TC|LOGIN|REG)-\d+)/.exec(title)?.[1] ?? '';
 
 // ---------- every case, from Playwright's list ----------
 const list = spawnSync(process.execPath, [CLI, 'test', '--list', '--reporter=json'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -41,7 +41,7 @@ const cases = [];
       if (t.projectName === 'setup') continue;
       cases.push({
         id: idOf(spec.title),
-        title: spec.title.replace(/^(TC|LOGIN)-\d+ - /, ''),
+        title: spec.title.replace(/^(TC|LOGIN|REG)-\d+ - /, ''),
         section: titles[titles.length - 1] ?? '',
         file: spec.file,
         project: t.projectName,

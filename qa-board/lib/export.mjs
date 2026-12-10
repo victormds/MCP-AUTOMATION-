@@ -10,6 +10,14 @@
 import ExcelJS from 'exceljs';
 import fs from 'node:fs';
 import { chromium } from '@playwright/test';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Claro logo (qa-board/public/brand), on the PDF and the Excel. */
+const LOGO_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'brand', 'claro-logo.png');
+const logo = () => (fs.existsSync(LOGO_FILE) ? fs.readFileSync(LOGO_FILE) : null);
+const RED = 'DA291C';
+const RED_DARK = 'B01E14';
 
 const ORDER = ['Passed', 'Passed on retry', 'Failed by known defect', 'Failed', 'Defect no longer reproduces', 'Blocked', 'Not applicable', 'Skipped', 'Not run'];
 const HEX = {
@@ -116,7 +124,7 @@ export async function toExcel(summary, ctx) {
   const head = (ws) => {
     const h = ws.getRow(1);
     h.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    h.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2F6FDF' } };
+    h.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${RED}` } };
     h.alignment = { vertical: 'middle' };
     h.height = 22;
   };
@@ -128,8 +136,16 @@ export async function toExcel(summary, ctx) {
   // Summary
   const ss = wb.addWorksheet('Summary');
   ss.columns = [{ width: 34 }, { width: 16 }, { width: 16 }, { width: 16 }, { width: 16 }, { width: 16 }, { width: 16 }];
-  ss.addRow(['QA execution report · Mi Claro Web']).font = { bold: true, size: 16 };
-  ss.addRow([m.title]).font = { bold: true, size: 13, color: { argb: 'FF2F6FDF' } };
+  const t1 = ss.addRow(['QA execution report · Mi Claro Web']);
+  t1.font = { bold: true, size: 16, color: { argb: `FF${RED}` } };
+  t1.height = 30;
+  const t2 = ss.addRow([m.title]);
+  t2.font = { bold: true, size: 12 };
+  t2.height = 24;
+  for (const r of [t1, t2]) r.getCell(1).alignment = { vertical: 'middle', indent: 7 };
+  for (let col = 1; col <= 7; col++) t2.getCell(col).border = { bottom: { style: 'thick', color: { argb: `FF${RED}` } } };
+  const lg = logo();
+  if (lg) ss.addImage(wb.addImage({ buffer: lg, extension: 'png' }), { tl: { col: 0.08, row: 0.1 }, ext: { width: 60, height: 60 } });
   ss.addRow([]);
   const info = [
     ['Run', m.title],
@@ -193,8 +209,8 @@ export async function toExcel(summary, ctx) {
     });
     row.alignment = { vertical: 'top', wrapText: true };
     fillOutcome(row.getCell('outcome'), r.outcome);
-    if (r.evidence) row.getCell('evidence').font = { color: { argb: 'FF2F6FDF' }, underline: true };
-    if (r.shot) row.getCell('shot').font = { color: { argb: 'FF2F6FDF' }, underline: true };
+    if (r.evidence) row.getCell('evidence').font = { color: { argb: `FF${RED_DARK}` }, underline: true };
+    if (r.shot) row.getCell('shot').font = { color: { argb: `FF${RED_DARK}` }, underline: true };
   }
   cs.autoFilter = { from: 'A1', to: 'L1' };
 
@@ -264,7 +280,7 @@ export function reportHtml(summary, ctx) {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(m.title)}</title><style>
     * { box-sizing: border-box; }
     body { font: 10.5px/1.4 "Segoe UI", system-ui, sans-serif; color: #16181d; margin: 0; }
-    h1 { font-size: 20px; margin: 0; } h2 { font-size: 13px; margin: 18px 0 8px; border-bottom: 2px solid #2f6fdf; padding-bottom: 3px; }
+    h1 { font-size: 20px; margin: 0; } h2 { font-size: 13px; margin: 18px 0 8px; border-bottom: 2px solid #da291c; padding-bottom: 3px; color: #b01e14; }
     .sub { color: #6b7079; margin: 2px 0 12px; }
     .meta { display: flex; flex-wrap: wrap; gap: 6px 18px; color: #3a3f47; margin-bottom: 12px; }
     .meta b { color: #16181d; }
@@ -284,7 +300,11 @@ export function reportHtml(summary, ctx) {
     .err { color: #b33a3a; } .muted { color: #6b7079; } .id { font-weight: 600; white-space: nowrap; }
     .alert { border: 1px solid #f3c2c2; background: #fff4f4; border-radius: 8px; padding: 8px 12px; margin-top: 12px; }
     .ok { border-color: #bfe5cc; background: #f1fbf4; }
-    a { color: #2f6fdf; text-decoration: none; }
+    a { color: #b01e14; text-decoration: none; }
+    .banner { display: flex; align-items: center; gap: 14px; background: linear-gradient(100deg, #b01e14, #da291c 60%, #ef3829); color: #fff; border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; }
+    .banner img { width: 52px; height: 52px; border-radius: 50%; background: #fff; padding: 2px; }
+    .banner h1 { color: #fff; } .banner .sub { color: rgba(255,255,255,.9); margin: 2px 0 0; font-size: 12px; }
+    .kpi { border-top: 3px solid #da291c; }
     .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .shot { border: 1px solid #e4e4e0; border-radius: 8px; padding: 8px; page-break-inside: avoid; break-inside: avoid; }
     .shot .cap { display: flex; gap: 6px; align-items: baseline; margin-bottom: 6px; }
@@ -293,8 +313,7 @@ export function reportHtml(summary, ctx) {
     .shot .e { color: #b33a3a; margin-top: 4px; font-size: 9.5px; }
     .page-break { break-before: page; }
   </style></head><body>
-  <h1>QA execution report · Mi Claro Web</h1>
-  <p class="sub">${esc(m.title)}</p>
+  <div class="banner">${logo() ? `<img src="data:image/png;base64,${logo().toString('base64')}" alt="Claro">` : ''}<div><h1>QA execution report · Mi Claro Web</h1><p class="sub">${esc(m.title)}</p></div></div>
   <div class="meta">
     <span><b>Environment:</b> ${esc(m.env)}</span>
     <span><b>Started:</b> ${esc(fmtDate(m.run.startedAt))}</span>
@@ -362,7 +381,7 @@ export function toPdf(summary, ctx) {
         margin: { top: '14mm', bottom: '14mm', left: '10mm', right: '10mm' },
         displayHeaderFooter: true,
         headerTemplate: '<span></span>',
-        footerTemplate: `<div style="font-size:8px;color:#6b7079;width:100%;padding:0 10mm;display:flex;justify-content:space-between"><span>Mi Claro Web · ${esc(runName(summary.run))} · ${esc(ctx.runId)}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+        footerTemplate: `<div style="font-size:8px;color:#6b7079;width:100%;padding:0 10mm;display:flex;justify-content:space-between;align-items:center;border-top:1.5px solid #da291c;padding-top:3px"><span>${logo() ? `<img src="data:image/png;base64,${logo().toString('base64')}" style="width:10px;height:10px;vertical-align:-2px;margin-right:4px">` : ''}Mi Claro Web · ${esc(runName(summary.run))} · ${esc(ctx.runId)}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
       });
     } finally {
       await browser.close();

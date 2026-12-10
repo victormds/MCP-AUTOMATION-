@@ -72,7 +72,7 @@ export const DEFECTS = {
     reproducible: true,
   },
   'D-15': {
-    summary: 'In Recargas, typing a 10-digit service number shows it as "(809) -913-1515" (extra dash) instead of "(809) 913-1515".',
+    summary: 'In Recargas, typing a 10-digit service number shows it as "(809) -555-0101" (extra dash) instead of "(809) 555-0101".',
     reproducible: true,
   },
   'D-16': {

@@ -10,7 +10,7 @@ export type ServiceKind = 'postpaid' | 'prepaid' | 'multiplan';
 
 export interface MiClaroService {
   msisdn: string;
-  /** Number as shown on screen, e.g. "(809) 913-1515". */
+  /** Number as shown on screen, e.g. "(809) 555-0101". */
   display: string;
   kind: ServiceKind;
   /** Name in "Administrar servicios", e.g. "Plan Empleados IP". */

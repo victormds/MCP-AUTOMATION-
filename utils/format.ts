@@ -6,7 +6,7 @@ export const SPANISH_MONTHS = [
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
 ];
 
-/** 8099131515 -> "(809) 913-1515", the way Mi Claro shows numbers. */
+/** 8095550101 -> "(809) 555-0101", the way Mi Claro shows numbers. */
 export function formatPhone(msisdn: string): string {
   const d = msisdn.replace(/\D/g, '');
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;

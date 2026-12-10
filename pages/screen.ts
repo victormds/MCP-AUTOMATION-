@@ -11,7 +11,7 @@ export async function openScreen(page: Page, path: string): Promise<void> {
   await page.waitForLoadState('networkidle', { timeout: PAGE_LOAD_TIMEOUT }).catch(() => {});
 }
 
-/** Phone number as shown by the app: "(809) 913-1515". */
+/** Phone number as shown by the app: "(809) 555-0101". */
 export const SHOWN_PHONE = /\(\d{3}\) \d{3}-\d{4}/;
 
 /** Money as shown by the app: "$2,851.54". */

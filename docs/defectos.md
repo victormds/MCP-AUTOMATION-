@@ -121,8 +121,8 @@ D-13 se retiró: "Comprar Internet" deshabilitado en la vista móvil se debe a q
 ## D-15 – Recargas muestra el número con un guion de más
 - **Severidad:** Baja.
 - **Pasos:** Recargas → escribir un número de 10 dígitos en "Número del servicio".
-- **Esperado:** `(809) 913-1515`.
-- **Obtenido:** `(809) -913-1515`.
+- **Esperado:** `(809) 555-0101`.
+- **Obtenido:** `(809) -555-0101`.
 - **También ocurre en:**
   - la lista de números propios que ofrece Recargas (TC-268);
   - el campo «Número de servicio» del formulario para agregar un servicio de tercero.

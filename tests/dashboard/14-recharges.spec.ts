@@ -70,7 +70,7 @@ test.describe('14. Recharges', () => {
     await r.number.click();
     await r.number.pressSequentially(s.msisdn, { delay: 60 });
     await r.number.blur();
-    expect(await r.number.inputValue(), 'typed number shown as (809) 913-1515').toBe(s.display);
+    expect(await r.number.inputValue(), 'typed number shown as (809) 555-0101').toBe(s.display);
   });
 
   test('TC-128 - Recargas shows the payment method state', tagsFor('TC-128'), async ({ page, home }) => {

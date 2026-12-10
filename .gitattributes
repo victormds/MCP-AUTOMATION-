@@ -1,0 +1,5 @@
+# Same line endings on every machine (Windows, Linux runners): LF in the repository.
+* text=auto eol=lf
+*.png binary
+*.xlsx binary
+*.pdf binary

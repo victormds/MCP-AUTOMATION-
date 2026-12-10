@@ -333,7 +333,7 @@ test.describe('30. More side menu flows', () => {
       const offered = (await page.locator('.select-dropdown-item').filter({ visible: true }).allInnerTexts()).map((t) => t.trim());
       expect(offered.length, 'own lines offered').toBe(prepaid.length);
       for (const s of prepaid) expect(offered.map((o) => o.replace(/\D/g, '')), `${s.display} offered`).toContain(s.display.replace(/\D/g, ''));
-      // Shown as "(809) -465-3030" instead of "(809) 465-3030".
+      // Shown as "(809) -555-0102" instead of "(809) 555-0102".
       expectedFailure('D-15');
       for (const o of offered) expect(o, 'same format as the rest of the app').toMatch(/^\(\d{3}\) \d{3}-\d{4}$/);
     });

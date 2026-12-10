@@ -8,7 +8,7 @@ import { APP_URL, escapeRegExp } from '../utils/env';
  * three steps:
  *   1. Service validation: choose the service type ("Móvil" / "Multiplan").
  *   2. Identity validation: choose the line that receives an SMS code.
- *      Numbers are shown masked, e.g. 8099131515 -> "(**9) 913-1***".
+ *      Numbers are shown masked, e.g. 8095550101 -> "(**9) 555-0***".
  *   3. Type the SMS code. A person has to do this step: the tests never read
  *      or bypass the code.
  *
@@ -31,7 +31,7 @@ export class DeviceValidationPage {
     this.sendCodeButton = page.getByRole('button', { name: 'Seleccionar servicio' });
   }
 
-  /** Masked form Mi Claro uses for a 10-digit number: 8099131515 -> "(**9) 913-1***". */
+  /** Masked form Mi Claro uses for a 10-digit number: 8095550101 -> "(**9) 555-0***". */
   static maskPhone(phone: string): string {
     const d = phone.replace(/\D/g, '');
     if (d.length !== 10) throw new Error('CLARO_PHONE must have 10 digits, e.g. 8091234567');

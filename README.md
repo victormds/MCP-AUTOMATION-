@@ -313,7 +313,7 @@ All code is in English: names, comments, test titles, assertion messages, annota
 
 - The `<label>` elements on the login form are not linked to their inputs, so `getByLabel()` does not work. The fields are found with `getByRole('textbox', { name })`, which uses the placeholder as the accessible name.
 - With empty fields, "Acceder" sends no request and shows no text message. Fields that were edited and left empty get a red border (CSS class `wrong-value`). TC004 checks for both behaviours.
-- On the device validation page the radio buttons have no accessible name, so options are clicked by their text. Phone numbers are shown masked: `8099131515` → `(**9) 913-1***`.
+- On the device validation page the radio buttons have no accessible name, so options are clicked by their text. Phone numbers are shown masked: `8095550101` → `(**9) 555-0***`.
 - On the home page the active Internet/Cambiazo tab has the CSS class `active`; `aria-selected` only appears after the first click.
 - The user dropdown (Perfil, Mis Tarjetas, Cerrar sesión) opens on hover over the user name. The icon next to it is covered by the tab bar, so hover the name.
 - The side menu links are always in the DOM, off screen until the menu opens: check them with `toBeInViewport()`, not `toBeVisible()`.

@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 
 /**
  * Number picker of the Consultas screens: a textbox that opens a list of the
- * account's numbers ("(809) 913-1515").
+ * account's numbers ("(809) 555-0101").
  */
 export class NumberPicker {
   readonly page: Page;

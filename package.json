@@ -21,7 +21,8 @@
     "report": "playwright show-report",
     "typecheck": "tsc --noEmit",
     "login:fresh": "node scripts/fresh-login.mjs",
-    "teams:test": "node scripts/notify-teams.mjs --test"
+    "teams:test": "node scripts/notify-teams.mjs --test",
+    "agent": "node agent/teams-agent.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

@@ -8,3 +8,6 @@ blob-report/
 playwright/.cache/
 playwright/.auth/
 reports/
+
+# Local secrets (Azure DevOps token...)
+.secrets/

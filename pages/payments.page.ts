@@ -25,16 +25,22 @@ export class PaymentsPage {
     this.ownTab = page.getByRole('tab', { name: 'Mis servicios' });
     this.thirdPartyTab = page.getByRole('tab', { name: 'Servicios de Tercero' });
     this.panel = page.getByRole('tabpanel');
-    // Deepest block holding both summary headings.
+    // Deepest block holding both summary parts. With lines pending it says
+    // "Seleccionados"; when the account owes nothing, "Sin servicios" instead.
     this.summary = page
       .locator('div')
-      .filter({ has: page.getByRole('heading', { name: 'Seleccionados', level: 5 }) })
+      .filter({ has: PaymentsPage.selectionState(page) })
       .filter({ has: page.getByRole('heading', { name: 'Método de pago', level: 5 }) })
       .last();
     this.selectAll = page.getByRole('button', { name: 'Seleccionar todo' });
     this.unselectAll = page.getByRole('button', { name: 'Deseleccionar todo' });
     this.payLink = page.getByRole('link', { name: 'Pagar', exact: true });
     this.noOwnPending = page.getByText('No tienes servicios propios pendientes de pago.').filter({ visible: true }).first();
+  }
+
+  /** Top of the summary: "Seleccionados" with lines pending, "Sin servicios" when nothing is owed. */
+  static selectionState(page: Page): Locator {
+    return page.getByRole('heading', { name: 'Seleccionados', level: 5 }).or(page.getByText('Sin servicios', { exact: true }));
   }
 
   get checkboxes(): Locator {

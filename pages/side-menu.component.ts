@@ -68,7 +68,11 @@ export const SIDE_MENU_OPTIONS: MenuDestination[] = [
     route: /#\/Pagos$/,
     title: 'Pagos - Mi Claro',
     fullScreen: true,
-    ready: (p) => [p.getByRole('heading', { name: 'Seleccionados', level: 5 }), p.getByRole('heading', { name: 'Método de pago', level: 5 })],
+    // "Seleccionados" with lines pending; "Sin servicios" when the account owes nothing.
+    ready: (p) => [
+      p.getByRole('heading', { name: 'Seleccionados', level: 5 }).or(p.getByText('Sin servicios', { exact: true })).first(),
+      p.getByRole('heading', { name: 'Método de pago', level: 5 }),
+    ],
   },
   {
     name: 'Recargas',

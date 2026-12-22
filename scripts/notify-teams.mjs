@@ -39,7 +39,7 @@ const summaryFile = path.resolve(args.find((a) => !a.startsWith('--')) ?? path.j
 // Same environment file as the run (utils/env.ts). Values already set (by the run) win.
 const envName = (process.env.QA_ENV ?? '').trim();
 if (envName && !/^[a-z0-9][a-z0-9-]*$/i.test(envName)) exit(`invalid QA_ENV "${envName}"`);
-dotenv.config({ path: path.join(ROOT, envName ? `.env.${envName}` : '.env'), quiet: true });
+dotenv.config({ path: path.join(ROOT, envName ? `.env.${envName}` : '.env'), quiet: true, override: !!envName });
 
 const NOT_EXECUTED = ['Not applicable', 'Blocked', 'Skipped', 'Not run'];
 const PASSED = ['Passed', 'Passed on retry', 'Defect no longer reproduces'];

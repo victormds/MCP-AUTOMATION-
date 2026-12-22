@@ -10,7 +10,10 @@ import path from 'path';
 const requested = (process.env.QA_ENV ?? '').trim();
 if (requested && !/^[a-z0-9][a-z0-9-]*$/i.test(requested)) throw new Error(`QA_ENV "${requested}" is not a valid environment name`);
 export const ENV_NAME = requested || 'default';
-dotenv.config({ path: path.resolve(__dirname, '..', requested ? `.env.${requested}` : '.env'), quiet: true });
+// With QA_ENV the file's values win over the process environment (override): a
+// parent process that had loaded .env (production) must never make a QA run use
+// the production URL or user.
+dotenv.config({ path: path.resolve(__dirname, '..', requested ? `.env.${requested}` : '.env'), quiet: true, override: !!requested });
 
 const withSlash = (url: string) => (url.endsWith('/') ? url : `${url}/`);
 

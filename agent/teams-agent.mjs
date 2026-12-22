@@ -238,7 +238,7 @@ async function runTrigger(text, author, reply) {
   });
 }
 
-const SUITE_LABEL = { critical: 'pruebas de regresión críticas', regression: 'pruebas de regresión', smoke: 'pruebas smoke', postprod: 'pruebas post-producción' };
+const SUITE_LABEL = { critical: 'pruebas de regresión críticas', regression: 'pruebas de regresión', smoke: 'pruebas smoke', postprod: 'pruebas post-producción', clarobot: 'pruebas del ClaroBot' };
 
 /** Descarga el PDF de evidencia de la corrida y devuelve la ruta (reports/evidencia/, ignorada por git). */
 async function evidencePdf(run, envName) {

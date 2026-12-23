@@ -65,7 +65,7 @@ export default defineConfig({
     // Tests that start already logged in, reusing the session saved by setup.
     {
       name: 'authenticated',
-      testIgnore: [/(login|sso|register)(-real)?\.spec\.ts/, /auth\.setup\.ts/, /[\\/]mocked[\\/]/, /[\\/]cross-browser[\\/]/],
+      testIgnore: [/(login|sso|register)(-real)?\.spec\.ts/, /auth\.setup\.ts/, /[\\/]mocked[\\/]/, /[\\/]cross-browser[\\/]/, /[\\/]clarobot[\\/]/],
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
@@ -91,6 +91,12 @@ export default defineConfig({
       testMatch: /cross-browser[\\/]webkit\.spec\.ts/,
       dependencies: ['setup'],
       use: { ...devices['Desktop Safari'], viewport: { width: 1366, height: 900 }, storageState: authFile },
+    },
+    // ClaroBot, the Aivo chat of the public Claro site: no login, no session.
+    {
+      name: 'clarobot',
+      testMatch: /[\\/]clarobot[\\/].*\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } },
     },
     // Scenarios the account cannot provide, with the API responses partly
     // mocked (fixtures/mocks.ts). Logged in like "authenticated".

@@ -9,6 +9,9 @@
  *                                    session security
  *   @smoke       Smoke Test          a few fast cases: the app is up, the login
  *                                    works, the main menu and its data appear
+ *   @clarobot    ClaroBot            the chat of the public Claro site (CB-xxx),
+ *                                    in its own suite only: not part of the
+ *                                    Mi Claro groups above, nor of @regression
  *   @postprod    Post Producción     after a release: the smoke cases, every
  *                                    screen loading, basic security, files and
  *                                    load times. No mocks (it checks production
@@ -22,6 +25,7 @@ export const TAG = {
   critical: '@critical',
   smoke: '@smoke',
   postprod: '@postprod',
+  clarobot: '@clarobot',
 } as const;
 
 /** Ids from a list of single ids and "FROM..TO" ranges, e.g. ['TC-001', 'TC-009..TC-013']. */
@@ -73,11 +77,13 @@ const POSTPROD = ids(
 );
 
 /** Id at the start of a test title: "TC-001 - ..." -> "TC-001". */
-const idOf = (title: string) => /^((?:TC|LOGIN|REG)-\d+)/.exec(title)?.[1] ?? '';
+const idOf = (title: string) => /^((?:TC|LOGIN|REG|CB)-\d+)/.exec(title)?.[1] ?? '';
 
 /** Tags of a case, from its title. Use as the details of test(): test(title, tagsFor(title), body). */
 export function tagsFor(title: string): { tag: string[] } {
   const id = idOf(title);
+  // ClaroBot is a suite of its own: none of the Mi Claro groups.
+  if (id.startsWith('CB-')) return { tag: [TAG.clarobot] };
   const tag: string[] = [TAG.regression];
   if (CRITICAL.has(id)) tag.push(TAG.critical);
   if (SMOKE.has(id)) tag.push(TAG.smoke);
@@ -85,5 +91,5 @@ export function tagsFor(title: string): { tag: string[] } {
   return { tag };
 }
 
-/** Every tag: for the setup step, which every group needs. */
-export const ALL_TAGS = { tag: Object.values(TAG) };
+/** Every Mi Claro tag: for the setup step (login), which every Mi Claro group needs. ClaroBot needs no login. */
+export const ALL_TAGS = { tag: [TAG.regression, TAG.critical, TAG.smoke, TAG.postprod] };

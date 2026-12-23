@@ -9,6 +9,7 @@
     "test:critical": "playwright test --grep @critical",
     "test:smoke": "playwright test --grep @smoke",
     "test:postprod": "playwright test --grep @postprod",
+    "test:clarobot": "playwright test --grep @clarobot --workers=3",
     "board": "node qa-board/server.mjs",
     "test:flaky": "node scripts/flaky-check.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",

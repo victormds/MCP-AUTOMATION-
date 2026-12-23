@@ -1,7 +1,7 @@
 // Test suites: named groups of cases that can be run again and again.
 //
 //   Built-in suites come from the tags of utils/tags.ts (Smoke, Critical,
-//   Post Producción, Full Regression): read only, always up to date.
+//   Post Producción, Full Regression, ClaroBot): read only, always up to date.
 //   Custom suites are kept in qa-board/suites.json. A suite can hold whole
 //   modules (new cases of the module join it on their own), tags, and single
 //   cases. Only case keys, module ids and tag names are stored: no code.
@@ -13,7 +13,8 @@ export const BUILT_IN = [
   { id: 'smoke', name: 'Smoke Test', description: 'The app is up, the login works, the main menu and its data appear (about 2 minutes)', tags: ['@smoke'], builtIn: true },
   { id: 'critical', name: 'Critical Test', description: 'What a customer cannot do without: login, session, usage, bill, payments, recharges, main Consultas', tags: ['@critical'], builtIn: true },
   { id: 'postprod', name: 'Post Producción', description: 'After a release: smoke plus every screen loading, basic security, files and load times', tags: ['@postprod'], builtIn: true },
-  { id: 'regression', name: 'Full Regression', description: 'Every automated case (about 20 minutes)', tags: ['@regression'], builtIn: true },
+  { id: 'regression', name: 'Full Regression', description: 'Every Mi Claro case (about 20 minutes)', tags: ['@regression'], builtIn: true },
+  { id: 'clarobot', name: 'ClaroBot', description: 'The Aivo chat of the public Claro site (Ayuda → Web): channels, menus, queries and the chat window. No login (about 1 minute)', tags: ['@clarobot'], builtIn: true },
 ];
 
 const ID = /^[a-z0-9][a-z0-9-]{0,40}$/;

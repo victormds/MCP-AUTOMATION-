@@ -26,6 +26,9 @@ export const SSO_URL = withSlash(process.env.BASE_URL || 'https://usuario.claro.
 /** Mi Claro web app. */
 export const APP_URL = withSlash(process.env.APP_URL || 'https://miclaro.claro.com.do');
 
+/** Public Claro page with the ClaroBot (Aivo chat), opened from Ayuda → Web. No login needed. */
+export const CLAROBOT_URL = process.env.CLAROBOT_URL || 'https://www.claro.com.do/personas/servicios/otros/canales-digitales/';
+
 /**
  * Longest wait for a page to finish loading (ms). It is a maximum, not a fixed
  * pause: tests go on as soon as the page is ready. Raise it in .env when the

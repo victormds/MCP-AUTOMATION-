@@ -374,6 +374,19 @@ export function toPdf(summary, ctx) {
     try {
       const page = await browser.newPage();
       await page.setContent(reportHtml(summary, ctx), { waitUntil: 'load' });
+      // Screenshots as JPEG, at most 1280 px wide: the PDF stays small enough to send by Teams or e-mail.
+      await page.evaluate(async () => {
+        for (const img of document.querySelectorAll('.shot img')) {
+          await img.decode().catch(() => {});
+          const k = Math.min(1, 1280 / (img.naturalWidth || 1280));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * k);
+          c.height = Math.round(img.naturalHeight * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          img.src = c.toDataURL('image/jpeg', 0.72);
+          await img.decode().catch(() => {});
+        }
+      });
       return await page.pdf({
         format: 'A4',
         landscape: true,

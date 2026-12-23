@@ -57,7 +57,7 @@ function runLabel(config: FullConfig): string {
 }
 
 const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
-const idOf = (title: string) => /^((TC|LOGIN|REG)-\d+)/.exec(title)?.[1] ?? '';
+const idOf = (title: string) => /^((TC|LOGIN|REG|CB)-\d+)/.exec(title)?.[1] ?? '';
 
 export default class SummaryReporter implements Reporter {
   private readonly outputFile: string;
@@ -76,6 +76,9 @@ export default class SummaryReporter implements Reporter {
   onBegin(config: FullConfig, suite: Suite): void {
     this.suite = suite;
     this.label = runLabel(config);
+    // A terminal run that holds only ClaroBot cases is the ClaroBot suite.
+    const tests = suite.allTests();
+    if (this.label === 'all' && tests.length && tests.every((t) => idOf(t.title).startsWith('CB-'))) this.label = 'clarobot';
     this.startedAt = new Date();
     for (const t of suite.allTests()) this.live.set(t.id, { status: 'pending' });
     this.progress({ running: true, current: 'Starting' });
@@ -151,7 +154,7 @@ export default class SummaryReporter implements Reporter {
     lines.push(`- Run status: ${result.status}`);
     lines.push(`- Cases: ${rows.length}`);
     const tagged = (t: string) => rows.filter((r) => r.tags.includes(t)).length;
-    lines.push(`- By tag: @critical ${tagged('@critical')}, @smoke ${tagged('@smoke')}, @postprod ${tagged('@postprod')}, @regression ${tagged('@regression')}`, '');
+    lines.push(`- By tag: @critical ${tagged('@critical')}, @smoke ${tagged('@smoke')}, @postprod ${tagged('@postprod')}, @regression ${tagged('@regression')}${tagged('@clarobot') ? `, @clarobot ${tagged('@clarobot')}` : ''}`, '');
 
     lines.push('| Result | Cases |', '|---|---|');
     for (const o of OUTCOMES) if (count(o)) lines.push(`| ${o} | ${count(o)} |`);
@@ -178,7 +181,7 @@ export default class SummaryReporter implements Reporter {
     lines.push('## Details', '', '| ID | Case | Tags | Result | Notes |', '|---|---|---|---|---|');
     for (const r of rows) {
       const notes = [...r.notes, ...(r.error ? [`Error: ${r.error}`] : [])];
-      const title = r.title.replace(/^(TC|LOGIN|REG)-\d+ - /, '');
+      const title = r.title.replace(/^(TC|LOGIN|REG|CB)-\d+ - /, '');
       lines.push(`| ${r.id} | ${cell(title)} | ${r.tags.filter((t) => t !== '@regression').join(' ')} | ${r.outcome} | ${cell(notes.join(' · '))} |`);
     }
 

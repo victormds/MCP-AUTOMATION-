@@ -91,7 +91,7 @@ export const on = (name, fn) => bus.addEventListener(name, (e) => fn(e.detail));
 export const emit = (name, detail) => bus.dispatchEvent(new CustomEvent(name, { detail }));
 
 /** Name of a run (new runs carry it; older ones only have the label). */
-export const GROUP_NAMES = { smoke: 'Smoke Test', critical: 'Critical Test', postprod: 'Post Producción', regression: 'Full Regression', all: 'All projects', case: 'Single case', selection: 'Selection', module: 'Module', rerun: 'Rerun failed' };
+export const GROUP_NAMES = { smoke: 'Smoke Test', critical: 'Critical Test', postprod: 'Post Producción', regression: 'Full Regression', all: 'All projects', clarobot: 'ClaroBot', case: 'Single case', selection: 'Selection', module: 'Module', rerun: 'Rerun failed' };
 export const runName = (r) => r?.name || GROUP_NAMES[r?.label] || r?.label || '';
 export const envLabel = (id) => store.envs.find((e) => e.id === (id || 'default'))?.label ?? (id && id !== 'default' ? id : 'Production');
 

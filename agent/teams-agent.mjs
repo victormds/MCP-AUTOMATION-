@@ -65,6 +65,9 @@ const TRIGGER = {
   env: (cfg.TRIGGER_ENV || 'prod').toLowerCase(),
   minPass: Number(cfg.TRIGGER_MIN_PASS || 90),
 };
+// TRIGGER_SUITE admite varias suites separadas por coma (ej. "critical,clarobot"): se corren una tras otra,
+// cada una con su resultado y su PDF de evidencia.
+const TRIGGER_SUITES = TRIGGER.suite.split(',').map((x) => x.trim()).filter(Boolean);
 const POLL_MS = 4000;
 const PREFIX = '🤖';
 
@@ -115,7 +118,7 @@ const HELP = [
   '/qa programar <suite> <ambiente> <HH:MM> [diario|laborables]  → ej. /qa programar smoke qa 04:00',
   '/qa programadas  → lista de corridas programadas',
   '/qa desprogramar <n>  → elimina una programación',
-  `"${TRIGGER.phrase}"  → corre ${TRIGGER.suite} en ${TRIGGER.env === 'prod' ? 'PRODUCCIÓN' : TRIGGER.env.toUpperCase()} y avisa si supera el ${TRIGGER.minPass} %`,
+  `"${TRIGGER.phrase}"  → corre ${TRIGGER_SUITES.join(' + ')} en ${TRIGGER.env === 'prod' ? 'PRODUCCIÓN' : TRIGGER.env.toUpperCase()} y avisa si supera el ${TRIGGER.minPass} %`,
 ].join('\n');
 
 function fmtDuration(ms) {
@@ -212,42 +215,64 @@ async function runTrigger(text, author, reply) {
     log({ action: 'trigger-denied', author, env });
     return reply(`${PREFIX} 🚫 El ambiente ${env.toUpperCase()} no está permitido desde Teams.`);
   }
-  if (!(await resolveSuite(TRIGGER.suite))) return reply(`${PREFIX} No conozco la suite "${TRIGGER.suite}" (TRIGGER_SUITE).`);
+  for (const s of TRIGGER_SUITES) if (!(await resolveSuite(s))) return reply(`${PREFIX} No conozco la suite "${s}" (TRIGGER_SUITE).`);
   const st = await board('GET', '/api/state');
   if (st.running) return reply(`${PREFIX} ⏳ Las pruebas ya están en curso (${st.running.name} en ${st.running.envLabel}). Aviso al terminar.`);
   const envName = envLabel(env);
-  return runSuite(TRIGGER.suite, boardEnv(env), author, reply, '▶️ Recibido, inicié', async (summary) => {
-    const r = rate(summary.run);
-    const pct = (Math.floor(r.pct * 10) / 10).toLocaleString('es-DO');
-    log({ action: 'trigger-result', runId: summary.run.runId, pct: r.pct, ok: r.pct > TRIGGER.minPass });
-    const what = SUITE_LABEL[TRIGGER.suite] || `pruebas (${TRIGGER.suite})`;
-    if (r.pct > TRIGGER.minPass) {
-      await reply(`${PREFIX} ✅ Las ${what} fueron ejecutadas exitosamente en ${envName}: ${pct} % de casos exitosos (${r.passed} de ${r.executed}).`);
-    } else {
-      await reply(`${PREFIX} Las ${what} en ${envName} terminaron con ${pct} % de casos exitosos (${r.passed} de ${r.executed}), por debajo del ${TRIGGER.minPass} %. Estoy revisando las fallas antes de dar el visto bueno.`);
+  const many = TRIGGER_SUITES.length > 1;
+  // Las suites van una tras otra (el qa-board corre una a la vez); el bucle de mensajes no se bloquea.
+  (async () => {
+    const results = [];
+    for (const [i, suite] of TRIGGER_SUITES.entries()) {
+      while ((await board('GET', '/api/state')).running) await sleep(5000);
+      const intro = i === 0 ? (many ? `▶️ Recibido. Corro ${TRIGGER_SUITES.length} suites, una tras otra. Inicié` : '▶️ Recibido, inicié') : `▶️ Sigo con la suite ${i + 1} de ${TRIGGER_SUITES.length}:`;
+      await runSuite(suite, boardEnv(env), author, reply, intro, async (summary) => {
+        results.push({ suite, r: rate(summary.run) });
+        await reportTrigger(suite, summary, envName, reply);
+      });
     }
-    // Evidencia: el PDF del qa-board (resultado de cada caso + captura final, datos personales enmascarados).
-    try {
-      const file = await evidencePdf(summary.run, envName);
-      await reply(`${PREFIX} 📎 Evidencia de las pruebas (resultado por caso y capturas de pantalla).`, file);
-      log({ action: 'evidence', runId: summary.run.runId, file: path.basename(file) });
-    } catch (e) {
-      log({ action: 'evidence-error', runId: summary.run.runId, error: e.message });
-      console.error('No pude generar la evidencia:', e.message);
+    if (many && results.length) {
+      const all = results.every(({ r }) => r.pct > TRIGGER.minPass);
+      const lines = results.map(({ suite, r }) => `• ${SUITE_LABEL[suite] || suite}: ${fmtPct(r.pct)} % (${r.passed} de ${r.executed})`);
+      await reply(`${PREFIX} ${all ? '✅ Terminaron todas las pruebas' : 'Terminaron todas las pruebas; hay suites por debajo del ' + TRIGGER.minPass + ' %'} en ${envName}:\n${lines.join('\n')}`);
     }
-  });
+  })().catch((e) => reply(`${PREFIX} ⚠️ ${e.message}`));
 }
 
-const SUITE_LABEL = { critical: 'pruebas de regresión críticas', regression: 'pruebas de regresión', smoke: 'pruebas smoke', postprod: 'pruebas post-producción' };
+const fmtPct = (pct) => (Math.floor(pct * 10) / 10).toLocaleString('es-DO');
+
+/** Resultado de una suite del disparador: mensaje según el % de éxito y PDF de evidencia adjunto. */
+async function reportTrigger(suite, summary, envName, reply) {
+  const r = rate(summary.run);
+  const pct = fmtPct(r.pct);
+  log({ action: 'trigger-result', suite, runId: summary.run.runId, pct: r.pct, ok: r.pct > TRIGGER.minPass });
+  const what = SUITE_LABEL[suite] || `pruebas (${suite})`;
+  if (r.pct > TRIGGER.minPass) {
+    await reply(`${PREFIX} ✅ Las ${what} fueron ejecutadas exitosamente en ${envName}: ${pct} % de casos exitosos (${r.passed} de ${r.executed}).`);
+  } else {
+    await reply(`${PREFIX} Las ${what} en ${envName} terminaron con ${pct} % de casos exitosos (${r.passed} de ${r.executed}), por debajo del ${TRIGGER.minPass} %. Estoy revisando las fallas antes de dar el visto bueno.`);
+  }
+  // Evidencia: el PDF del qa-board (resultado de cada caso + captura final, datos personales enmascarados).
+  try {
+    const file = await evidencePdf(summary.run, envName, suite);
+    await reply(`${PREFIX} 📎 Evidencia de las ${what} (resultado por caso y capturas de pantalla).`, file);
+    log({ action: 'evidence', suite, runId: summary.run.runId, file: path.basename(file) });
+  } catch (e) {
+    log({ action: 'evidence-error', suite, runId: summary.run.runId, error: e.message });
+    console.error('No pude generar la evidencia:', e.message);
+  }
+}
+
+const SUITE_LABEL = { critical: 'pruebas de regresión críticas', regression: 'pruebas de regresión', smoke: 'pruebas smoke', postprod: 'pruebas post-producción', clarobot: 'pruebas del ClaroBot' };
 
 /** Descarga el PDF de evidencia de la corrida y devuelve la ruta (reports/evidencia/, ignorada por git). */
-async function evidencePdf(run, envName) {
+async function evidencePdf(run, envName, suite = TRIGGER_SUITES[0]) {
   const res = await fetch(`${BOARD}/api/runs/${encodeURIComponent(run.runId)}/export.pdf?shots=all`);
   if (!res.ok) throw new Error(`el qa-board respondió ${res.status} al exportar el PDF`);
   const dir = path.join(ROOT, 'reports', 'evidencia');
   fs.mkdirSync(dir, { recursive: true });
   const stamp = run.runId.slice(0, 13); // AAAAMMDD-HHMM
-  const name = `Evidencia-${TRIGGER.suite}-${normalize(envName).replace(/ /g, '-').toUpperCase()}-${stamp}.pdf`;
+  const name = `Evidencia-${suite}-${normalize(envName).replace(/ /g, '-').toUpperCase()}-${stamp}.pdf`;
   const file = path.join(dir, name);
   fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
   return file;
@@ -266,7 +291,7 @@ async function runSuite(suiteName, env, author, reply, intro = '▶️ Inicié',
   const started = await board('POST', '/api/run', body);
   log({ action: 'run', author, suite: suite.id, env });
   await reply(`${PREFIX} ${intro} ${started.started} en ${envLabel(env)} (${started.count} casos). Aviso al terminar.`);
-  waitAndReport(reply, onDone).catch((e) => reply(`${PREFIX} No pude seguir la corrida: ${e.message}`));
+  return waitAndReport(reply, onDone).catch((e) => reply(`${PREFIX} No pude seguir la corrida: ${e.message}`));
 }
 
 // ---------- corridas programadas ----------

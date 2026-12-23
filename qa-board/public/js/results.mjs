@@ -2,6 +2,7 @@
 // stability, defects, cases with their evidence).
 
 import { $, esc, api, store, on, COLORS, ORDER, BAD, executed, passRate, stackBar, dots, pill, dur, ago, when, caseKey, runName, envLabel } from './core.mjs';
+import { icon } from './icons.mjs';
 import { openViewer, shotsOf, thumb } from './viewer.mjs';
 
 let view = ''; // run shown ('' = newest)
@@ -76,11 +77,9 @@ function showCase(testId) {
 
 function renderGroups(latest) {
   const byLabel = Object.fromEntries(latest.map((r) => [r.label, r]));
-  $('groups').innerHTML = ['smoke', 'critical', 'postprod', 'regression', 'all']
-    .filter((l) => l !== 'all' || byLabel.all)
-    .map((l) => {
+  const card = (l) => {
       const r = byLabel[l];
-      const name = { smoke: 'Smoke Test', critical: 'Critical Test', postprod: 'Post Producción', regression: 'Full Regression', all: 'All projects' }[l];
+      const name = { smoke: 'Smoke Test', critical: 'Critical Test', postprod: 'Post Producción', regression: 'Full Regression', all: 'All projects', clarobot: 'ClaroBot' }[l];
       if (!r) return `<div class="group"><h3>${esc(name)}</h3><div class="muted">Not run yet</div></div>`;
       const ok = !r.counts.Failed && !r.counts['Defect no longer reproduces'];
       return `<div class="group ${ok ? 'passed' : 'failed'}">
@@ -90,8 +89,10 @@ function renderGroups(latest) {
         <div class="muted">${ago(r.startedAt)}</div>
         <div style="margin-top:8px">${stackBar(r.counts, r.total)}</div>
       </div>`;
-    })
-    .join('');
+  };
+  $('groups').innerHTML = ['smoke', 'critical', 'postprod', 'regression', 'all'].filter((l) => l !== 'all' || byLabel.all).map(card).join('');
+  // ClaroBot is another product: its card stays apart from the Mi Claro suites.
+  $('groups-other').innerHTML = `<div class="divider-label">Other products · public Claro site</div><div class="groups">${card('clarobot').replace('<h3>', `<h3>${icon('bot', 16)} `).replace('class="group', 'class="group other')}</div>`;
 }
 
 function renderSummary() {

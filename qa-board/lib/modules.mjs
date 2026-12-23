@@ -30,7 +30,7 @@ export const MODULES = [
   { id: 'quality', name: 'Quality, performance & accessibility', icon: 'gauge', description: 'Load times, assets, API contracts, WCAG 2.1 AA' },
   { id: 'simulated', name: 'Simulated scenarios (mocks)', icon: 'flask', description: 'Backend data and failures simulated in the browser' },
   { id: 'browsers', name: 'Other browsers', icon: 'globe', description: 'Firefox and WebKit smoke' },
-  { id: 'clarobot', name: 'ClaroBot', icon: 'chat', description: 'Aivo chat of the public Claro site (Ayuda → Web): channels, menus, queries and the chat window' },
+  { id: 'clarobot', name: 'ClaroBot', icon: 'bot', description: 'Aivo chat of the public Claro site (Ayuda → Web): channels, menus, queries and the chat window' },
 ];
 
 const RULES = [

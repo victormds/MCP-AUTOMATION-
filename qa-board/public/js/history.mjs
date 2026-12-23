@@ -16,7 +16,7 @@ export function renderHistory() {
     .map((r) => {
       const c = r.counts ?? {};
       const ok = !c.Failed && !c['Defect no longer reproduces'];
-      const canAgain = r.hasSelection || ['smoke', 'critical', 'postprod', 'regression'].includes(r.label);
+      const canAgain = r.hasSelection || ['smoke', 'critical', 'postprod', 'regression', 'clarobot'].includes(r.label);
       return `<tr>
         <td class="nowrap">${esc(when(r.startedAt))}<div class="muted small">${ago(r.startedAt)}</div></td>
         <td>${esc(runName(r))}<div class="muted small">${esc(KIND[r.kind] ?? (r.kind ? r.kind : 'Terminal or older board'))}</div></td>

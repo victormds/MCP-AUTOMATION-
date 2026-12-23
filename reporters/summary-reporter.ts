@@ -76,6 +76,9 @@ export default class SummaryReporter implements Reporter {
   onBegin(config: FullConfig, suite: Suite): void {
     this.suite = suite;
     this.label = runLabel(config);
+    // A terminal run that holds only ClaroBot cases is the ClaroBot suite.
+    const tests = suite.allTests();
+    if (this.label === 'all' && tests.length && tests.every((t) => idOf(t.title).startsWith('CB-'))) this.label = 'clarobot';
     this.startedAt = new Date();
     for (const t of suite.allTests()) this.live.set(t.id, { status: 'pending' });
     this.progress({ running: true, current: 'Starting' });

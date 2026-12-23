@@ -378,3 +378,17 @@ button.chip { border: 0; cursor: pointer; font: inherit; font-weight: 600; font-
 .envd-grid input:invalid:not(:placeholder-shown) { border-color: var(--fail); }
 .envd-pass { display: flex; gap: 6px; }
 .envd-pass input { flex: 1; }
+
+/* Products outside Mi Claro (ClaroBot): apart and quiet */
+.divider-label { display: flex; align-items: center; gap: 10px; margin: 18px 2px 10px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.divider-label::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+#groups-other .groups { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+
+/* ClaroBot: a separate module, outlined in Claro red */
+.module.other { border: 2px solid var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent), var(--shadow); }
+.module.other .mod-head { background: var(--accent-soft); }
+.tag-apart { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #fff; background: var(--accent); vertical-align: 2px; }
+.group.other { border: 2px solid var(--accent); border-left-width: 4px; background: var(--accent-soft); }
+.group.other h3 { display: flex; align-items: center; gap: 6px; color: var(--accent-dark); }
+.divider-label { color: var(--accent); }
+.divider-label::after { border-top-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }

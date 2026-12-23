@@ -68,6 +68,9 @@ function caseRow(c) {
   </tr>`;
 }
 
+/** Modules outside Mi Claro: shown apart, at the end of the catalog. */
+export const OTHER = new Set(['clarobot']);
+
 export function renderCatalog() {
   const cat = store.catalog;
   if (!cat) return;
@@ -76,8 +79,7 @@ export function renderCatalog() {
   $('c-count').textContent = filtering(f) ? `${visible.length} of ${cat.cases.length} cases` : `${cat.cases.length} cases · ${cat.modules.length} modules`;
   $('c-errors').innerHTML = cat.errors?.length ? `<div class="alert bad">⚠ <div>Some test files could not be read: ${cat.errors.map((e) => esc(e)).join('<br>')}</div></div>` : '';
 
-  const html = cat.modules
-    .map((m) => {
+  const card = (m) => {
       const all = cat.cases.filter((c) => c.module === m.id);
       const shown = visible.filter((c) => c.module === m.id);
       if (filtering(f) && !shown.length) return '';
@@ -89,12 +91,12 @@ export function renderCatalog() {
         counts[last?.outcome ?? 'Not run'] = (counts[last?.outcome ?? 'Not run'] ?? 0) + 1;
       }
       const failed = counts.Failed ?? 0;
-      return `<section class="module ${isOpen ? 'open' : ''}" data-module="${esc(m.id)}">
+      return `<section class="module ${isOpen ? 'open' : ''} ${OTHER.has(m.id) ? 'other' : ''}" data-module="${esc(m.id)}">
         <div class="mod-head">
           <input type="checkbox" data-mod-check="${esc(m.id)}" data-sel="${sel}" data-total="${shown.length}" aria-label="Select every case of ${esc(m.name)}">
           <button class="mod-toggle" data-toggle="${esc(m.id)}" aria-expanded="${isOpen}">
             <span class="chev">${icon('chevron', 14)}</span><span class="mod-icon">${icon(m.icon, 18)}</span>
-            <span class="mod-name"><strong>${esc(m.name)}</strong><span class="muted small">${esc(m.description)}</span></span>
+            <span class="mod-name"><strong>${esc(m.name)}${OTHER.has(m.id) ? ' <span class="tag-apart">Separate module</span>' : ''}</strong><span class="muted small">${esc(m.description)}</span></span>
           </button>
           <span class="mod-stats">
             <span class="count-badge">${filtering(f) ? `${shown.length}/` : ''}${all.length}</span>
@@ -105,8 +107,10 @@ export function renderCatalog() {
         </div>
         ${isOpen ? `<div class="table-wrap"><table class="cases-table"><thead><tr><th></th><th>ID</th><th>Case</th><th>Tags</th><th>Project</th><th>Last result</th><th>History</th><th>Avg</th><th></th></tr></thead><tbody>${shown.map(caseRow).join('')}</tbody></table></div>` : ''}
       </section>`;
-    })
-    .join('');
+  };
+  const main = cat.modules.filter((m) => !OTHER.has(m.id)).map(card).join('');
+  const other = cat.modules.filter((m) => OTHER.has(m.id)).map(card).join('');
+  const html = main + (other ? `<div class="divider-label">Other products · public Claro site</div>${other}` : '');
   $('modules').innerHTML = html || '<div class="card empty">No case matches the filters.</div>';
   for (const cb of $('modules').querySelectorAll('[data-mod-check]')) {
     const s = +cb.dataset.sel;
